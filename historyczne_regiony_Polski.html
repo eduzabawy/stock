@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Krainy Historyczne Polski — Dopaminowy Quiz Mapowy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #051d15;
+      --bg-bottle: #0a3628;
+      --bg-card: #12523e;
+      --bg-card-hover: #17664e;
+      --gold-primary: #d4af37;
+      --gold-bright: #f5d76e;
+      --gold-soft: #f7e4a1;
+      --cream: #faf8f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 15%, #12523e 0%, #0a3628 45%, #051d15 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Map SVG Styling */
+    .region-shape {
+      fill: #0b3a2b;
+      stroke: #d4af37;
+      stroke-width: 1.45;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      cursor: pointer;
+      transition: fill 0.18s ease, filter 0.18s ease, stroke-width 0.18s ease;
+    }
+
+    .region-shape:hover {
+      fill: #196b51;
+      stroke: #f5d76e;
+      stroke-width: 2.3;
+      filter: drop-shadow(0 0 8px rgba(245, 215, 110, 0.5));
+    }
+
+    .region-shape.core-ziemia {
+      fill: #114c39;
+    }
+
+    .region-shape.solved {
+      fill: #1b7558 !important;
+      stroke: #f5d76e !important;
+      stroke-width: 1.7;
+    }
+
+    .region-shape.correct-flash {
+      fill: #d4af37 !important;
+      stroke: #fff8dc !important;
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 20px rgba(245, 215, 110, 0.95));
+      animation: pulseGold 0.65s ease-out;
+    }
+
+    .region-shape.hint-pulse {
+      fill: #b8860b !important;
+      stroke: #f5d76e !important;
+      stroke-width: 3.2;
+      animation: hintBeacon 0.95s infinite alternate;
+    }
+
+    .region-shape.wrong-flash {
+      fill: #b93829 !important;
+      stroke: #ff8a7a !important;
+      stroke-width: 2.8;
+      animation: shakeRegion 0.38s ease-in-out;
+    }
+
+    .region-shape.explore-active {
+      fill: #d4af37 !important;
+      stroke: #fff8dc !important;
+      stroke-width: 2.8;
+      filter: drop-shadow(0 0 14px rgba(245, 215, 110, 0.8));
+    }
+
+    @keyframes pulseGold {
+      0% { filter: drop-shadow(0 0 8px rgba(245, 215, 110, 0.4)); }
+      40% { filter: drop-shadow(0 0 30px rgba(245, 215, 110, 1)); }
+      100% { filter: drop-shadow(0 0 8px rgba(245, 215, 110, 0.3)); }
+    }
+
+    @keyframes hintBeacon {
+      0% { fill: #7a5c12; filter: drop-shadow(0 0 6px rgba(245, 215, 110, 0.5)); }
+      100% { fill: #e5b822; filter: drop-shadow(0 0 22px rgba(245, 215, 110, 1)); }
+    }
+
+    @keyframes shakeRegion {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* Big Dopamine Mascot Pop-up Animations */
+    @keyframes mascotPop {
+      0% {
+        opacity: 0;
+        transform: translateY(90px) scale(0.45) rotate(-7deg);
+      }
+      55% {
+        opacity: 1;
+        transform: translateY(-14px) scale(1.06) rotate(2.5deg);
+      }
+      78% {
+        transform: translateY(4px) scale(0.98) rotate(-1deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes mascotHide {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(70px) scale(0.7);
+      }
+    }
+
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(1.5deg); }
+    }
+
+    .mascot-enter {
+      animation: mascotPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .mascot-exit {
+      animation: mascotHide 0.28s ease-in forwards;
+    }
+
+    .mascot-bob {
+      animation: mascotFloat 1.4s ease-in-out infinite;
+    }
+
+    /* Combo & Prompt Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fireGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(245, 215, 110, 0.45); }
+      50% { box-shadow: 0 0 26px rgba(245, 215, 110, 0.9); }
+    }
+
+    .fever-glow {
+      animation: fireGlow 1.1s infinite ease-in-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #051d15;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d4af37;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between selection:bg-amber-400 selection:text-emerald-950">
+
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- TOP HUD BAR -->
+  <header class="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-2.5 pb-1.5 z-20">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0a3628]/90 backdrop-blur-md border border-[#d4af37]/60 rounded-2xl px-3.5 py-2 shadow-xl">
+      
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#f5d76e] to-[#b8860b] flex items-center justify-center text-[#051d15] font-extrabold shadow-md">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display text-sm sm:text-base font-bold tracking-wide text-[#f5d76e] leading-tight">
+            Krainy Historyczne Polski
+          </h1>
+          <p class="text-[11px] text-emerald-200/80 hidden sm:block">Mapa Konturowa • Tryb Dopaminowy</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Pills -->
+      <div class="flex items-center bg-[#051d15] p-1 rounded-xl border border-[#d4af37]/40 text-xs font-bold">
+        <button id="btn-mode-core" onclick="setGameMode('core')"
+          class="px-2.5 py-1.5 rounded-lg transition-all bg-[#d4af37] text-[#051d15] shadow">
+          ⚡ Szybka Seria
+        </button>
+        <button id="btn-mode-all" onclick="setGameMode('all')"
+          class="px-2.5 py-1.5 rounded-lg transition-all text-emerald-100 hover:text-[#f5d76e]">
+          🗺️ Pełna Mapa (21)
+        </button>
+        <button id="btn-mode-explore" onclick="setGameMode('explore')"
+          class="px-2.5 py-1.5 rounded-lg transition-all text-emerald-100 hover:text-[#f5d76e]">
+          🔍 Tryb Nauki
+        </button>
+      </div>
+
+      <!-- Dopamine Counters: Streak, XP, Sound -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Combo Multiplier Badge -->
+        <div id="combo-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#051d15] border border-[#d4af37]/60 transition-all">
+          <span id="combo-icon" class="text-base">🔥</span>
+          <div class="leading-none">
+            <span id="combo-text" class="text-xs sm:text-sm font-extrabold text-[#f5d76e]">x1</span>
+            <span class="block text-[9px] uppercase tracking-wider text-emerald-300/80">Seria</span>
+          </div>
+        </div>
+
+        <!-- XP Counter -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#051d15] border border-[#d4af37]/60">
+          <span class="text-base">👑</span>
+          <div class="leading-none">
+            <span id="xp-text" class="text-xs sm:text-sm font-extrabold text-[#faf8f2]">0</span>
+            <span class="block text-[9px] uppercase tracking-wider text-[#d4af37]">PKT</span>
+          </div>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="btn-sound" onclick="toggleSound()" title="Dźwięki"
+          class="p-2 rounded-xl bg-[#12523e] hover:bg-[#17664e] border border-[#d4af37]/50 text-[#f5d76e] transition active:scale-95">
+          <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+          <svg id="icon-sound-off" class="w-5 h-5 hidden text-emerald-400/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Duolingo-Style Segmented Progress Bar -->
+    <div id="progress-container" class="mt-2 flex items-center gap-2.5 px-1">
+      <div class="flex-1 h-3 bg-[#051d15] rounded-full p-0.5 border border-[#d4af37]/50 overflow-hidden shadow-inner">
+        <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#d4af37] via-[#f5d76e] to-[#fff5c0] transition-all duration-500 ease-out" style="width: 0%"></div>
+      </div>
+      <span id="progress-label" class="text-xs font-extrabold text-[#f5d76e] min-w-[52px] text-right">0 / 12</span>
+    </div>
+  </header>
+
+  <!-- MAIN INTERACTIVE AREA -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-1 flex flex-col items-center justify-center relative">
+
+    <!-- TARGET PROMPT BANNER (Quiz Mode) -->
+    <div id="quiz-prompt-card" class="w-full max-w-3xl mb-2 bg-gradient-to-r from-[#0a3628] via-[#12523e] to-[#0a3628] border-2 border-[#d4af37] rounded-2xl px-4 py-2.5 shadow-2xl text-center relative overflow-hidden">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div class="text-left flex-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#f5d76e] animate-ping"></span>
+            <span class="text-[11px] uppercase tracking-widest font-bold text-[#f5d76e]">Wskaż na mapie:</span>
+          </div>
+          <h2 id="target-name" class="font-display text-xl sm:text-2xl md:text-[28px] font-extrabold text-white tracking-wide mt-0.5 drop-shadow">
+            Ziemia łęczycka
+          </h2>
+          <p id="hint-text" class="hidden text-xs sm:text-sm text-amber-100 mt-1 font-medium bg-[#051d15]/80 px-2.5 py-1 rounded-lg border border-[#d4af37]/40">
+            💡 Podpowiedź pojawi się tutaj
+          </p>
+        </div>
+
+        <!-- Quick Action Helpers -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-hint" onclick="showMicroHint()"
+            class="px-3 py-2 rounded-xl bg-[#051d15] hover:bg-[#0d3b2c] border border-[#d4af37]/70 text-[#f5d76e] text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow">
+            <span>💡</span> Podpowiedź
+          </button>
+          <button id="btn-locate" onclick="pulseTargetLocation()"
+            class="px-3 py-2 rounded-xl bg-[#051d15] hover:bg-[#0d3b2c] border border-[#d4af37]/70 text-emerald-200 text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow" title="Pokaż błysk na mapie">
+            <span>🧭</span> Naprowadź
+          </button>
+        </div>
+      </div>
+
+      <!-- Feedback Toast Inside Card -->
+      <div id="feedback-banner" class="hidden mt-1.5 py-1 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide transition-all"></div>
+    </div>
+
+    <!-- EXPLORE INFO BANNER (Explore Mode) -->
+    <div id="explore-card" class="hidden w-full max-w-3xl mb-2 bg-[#0a3628] border-2 border-[#d4af37] rounded-2xl px-4 py-2.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest font-bold text-[#d4af37]">Tryb Eksploracji • Kliknij dowolny region</span>
+          <h2 id="explore-title" class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">
+            Wybierz region na mapie
+          </h2>
+          <p id="explore-desc" class="text-xs sm:text-sm text-emerald-100/90 mt-0.5">
+            Dotknij dowolną krainę lub ziemię historyczną, aby poznać jej główne miasta i położenie!
+          </p>
+        </div>
+        <button onclick="setGameMode('core')" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#f5d76e] text-[#051d15] font-extrabold text-xs sm:text-sm shadow-lg transition active:scale-95">
+          Graj Teraz! 🚀
+        </button>
+      </div>
+    </div>
+
+    <!-- MAP CONTAINER -->
+    <div class="relative w-full max-w-5xl bg-[#051d15]/95 border-2 border-[#d4af37]/80 rounded-3xl shadow-[0_14px_50px_rgba(0,0,0,0.75)] p-2 sm:p-3 overflow-hidden">
+      
+      <!-- Map Controls Top-Right (Rivers, Cities, Labels Toggles) -->
+      <div class="absolute top-2.5 right-2.5 z-10 flex flex-wrap justify-end gap-1.5">
+        <button id="btn-toggle-rivers" onclick="toggleRivers()"
+          class="px-2.5 py-1.5 rounded-xl bg-[#0a3628]/90 hover:bg-[#12523e] border border-[#d4af37]/60 text-[11px] font-bold text-[#f5d76e] shadow backdrop-blur-sm transition">
+          🌊 Rzeki: WŁ
+        </button>
+        <button id="btn-toggle-cities" onclick="toggleCities()"
+          class="px-2.5 py-1.5 rounded-xl bg-[#0a3628]/90 hover:bg-[#12523e] border border-[#d4af37]/60 text-[11px] font-bold text-[#f5d76e] shadow backdrop-blur-sm transition">
+          🏰 Miasta: WŁ
+        </button>
+        <button id="btn-toggle-labels" onclick="toggleLabels()"
+          class="px-2.5 py-1.5 rounded-xl bg-[#0a3628]/90 hover:bg-[#12523e] border border-[#d4af37]/60 text-[11px] font-bold text-emerald-200 shadow backdrop-blur-sm transition">
+          🏷️ Podpisy: WYŁ
+        </button>
+      </div>
+
+      <!-- Legend Pill Bottom-Left -->
+      <div class="absolute bottom-2.5 left-2.5 z-10 hidden md:flex items-center gap-3 bg-[#051d15]/90 backdrop-blur-sm border border-[#d4af37]/50 rounded-xl px-3 py-1.5 text-[11px] text-emerald-100">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#114c39] border border-[#d4af37] inline-block"></span> Mniejsze Ziemie (Szybka Seria)</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#0b3a2b] border border-[#d4af37] inline-block"></span> Krainy Historyczne</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#1b7558] border border-[#f5d76e] inline-block"></span> Zaliczone</span>
+      </div>
+
+      <!-- RESPONSIVE HISTORICAL CONTOUR SVG MAP (Faithful to Poland's modern borders & reference map) -->
+      <div class="w-full aspect-[10/8.5] max-h-[63vh] flex items-center justify-center">
+        <svg id="poland-map" viewBox="0 0 1000 850" class="w-full h-full drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
+          <defs>
+            <pattern id="seaWaves" width="44" height="22" patternUnits="userSpaceOnUse">
+              <path d="M0 11 Q11 6 22 11 T44 11" fill="none" stroke="#145842" stroke-width="1.1" opacity="0.5"/>
+            </pattern>
+            <filter id="borderGlow" x="-5%" y="-5%" width="110%" height="110%">
+              <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#d4af37" flood-opacity="0.45"/>
+            </filter>
+          </defs>
+
+          <!-- Decorative Sea & Compass Background -->
+          <rect x="0" y="0" width="560" height="220" fill="url(#seaWaves)" opacity="0.65"/>
+          <text x="195" y="64" fill="#4fa387" font-family="Cinzel, serif" font-size="18" font-weight="700" letter-spacing="6" opacity="0.7">MORZE BAŁTYCKIE</text>
+
+          <!-- Compass Rose -->
+          <g transform="translate(76, 118)" opacity="0.65">
+            <circle cx="0" cy="0" r="26" fill="none" stroke="#d4af37" stroke-width="1.2"/>
+            <polygon points="0,-24 4.5,-4.5 24,0 4.5,4.5 0,24 -4.5,4.5 -24,0 -4.5,-4.5" fill="#d4af37"/>
+            <text x="-4" y="-29" fill="#f5d76e" font-size="10" font-weight="bold">N</text>
+          </g>
+
+          <!-- ============================================================ -->
+          <!-- 21 HISTORICAL REGIONS & ZIEMIE (TIGHT SHARED-VERTEX MESH)    -->
+          <!-- ============================================================ -->
+          <g id="regions-layer">
+
+            <!-- 1. POMORZE ZACHODNIE (Szczecin, Koszalin, Słupsk; Wolin/Uznam + Szczecin Lagoon indentation) -->
+            <path id="reg-pomorze-zachodnie" data-id="pomorze-zachodnie" class="region-shape"
+              d="M 88,185 L 112,175 L 155,152 L 225,112 L 305,74 L 368,62 L 378,96 L 352,135 L 325,168 L 285,182 L 245,198 L 195,212 L 145,232 L 106,248 L 96,222 L 105,205 L 90,198 Z" />
+
+            <!-- 2. POMORZE GDAŃSKIE (Hel Peninsula, Bay of Gdańsk, Gdańsk, Malbork, Kaszuby, Kociewie) -->
+            <path id="reg-pomorze-gdanskie" data-id="pomorze-gdanskie" class="region-shape"
+              d="M 368,62 L 396,60 L 404,95 L 434,114 L 428,118 L 404,104 L 412,132 L 456,128 L 498,118 L 502,124 L 468,142 L 465,172 L 436,184 L 412,202 L 372,216 L 348,202 L 325,168 L 352,135 L 378,96 Z" />
+
+            <!-- 3. WARMIA (Distinct triangular wedge from Vistula Lagoon through Lidzbark Warmiński to Olsztyn) -->
+            <path id="reg-warmia" data-id="warmia" class="region-shape core-ziemia"
+              d="M 468,142 L 502,124 L 548,122 L 585,148 L 568,198 L 535,212 L 512,184 L 465,172 Z" />
+
+            <!-- 4. MAZURY (South & East of Warmia, bordering Mazowsze & Suwalszczyzna) -->
+            <path id="reg-mazury" data-id="mazury" class="region-shape"
+              d="M 548,122 L 645,120 L 732,120 L 728,162 L 735,198 L 705,228 L 635,232 L 565,238 L 512,232 L 495,215 L 512,184 L 535,212 L 568,198 L 585,148 Z" />
+
+            <!-- 5. SUWALSZCZYZNA (Northeast corner of Poland, east of Mazury, north of Podlasie) -->
+            <path id="reg-suwalszczyzna" data-id="suwalszczyzna" class="region-shape core-ziemia"
+              d="M 732,120 L 792,118 L 802,155 L 788,196 L 758,214 L 735,198 L 728,162 Z" />
+
+            <!-- 6. ZIEMIA CHEŁMIŃSKA (Between Vistula, Drwęca & Osa: Chełmno, Toruń, Grudziądz) -->
+            <path id="reg-chelminska" data-id="chelminska" class="region-shape core-ziemia"
+              d="M 412,202 L 436,184 L 465,172 L 512,184 L 495,215 L 512,232 L 492,248 L 452,252 L 424,238 Z" />
+
+            <!-- 7. ZIEMIA DOBRZYŃSKA (Between Vistula, Drwęca & Skrwa: Dobrzyń, Rypin, Lipno) -->
+            <path id="reg-dobrzynska" data-id="dobrzynska" class="region-shape core-ziemia"
+              d="M 424,238 L 452,252 L 492,248 L 504,282 L 474,296 L 448,284 Z" />
+
+            <!-- 8. KUJAWY (Inowrocław, Brześć Kujawski, Kruszwica, Włocławek) -->
+            <path id="reg-kujawy" data-id="kujawy" class="region-shape core-ziemia"
+              d="M 372,216 L 412,202 L 424,238 L 448,284 L 462,318 L 436,336 L 402,334 L 382,298 L 368,256 Z" />
+
+            <!-- 9. ZIEMIA LUBUSKA (Western wedge on Oder & Warta: Lubusz, Kostrzyn, Sulęcin) -->
+            <path id="reg-lubuska" data-id="lubuska" class="region-shape core-ziemia"
+              d="M 106,248 L 145,232 L 182,256 L 178,312 L 138,328 L 96,314 L 92,276 Z" />
+
+            <!-- 10. ŁUŻYCE (Dolne i Górne — narrow western border strip along Lusatian Neisse) -->
+            <path id="reg-luzyce" data-id="luzyce" class="region-shape core-ziemia"
+              d="M 96,314 L 138,328 L 148,382 L 144,442 L 114,446 L 106,396 L 94,356 Z" />
+
+            <!-- 11. WIELKOPOLSKA (Poznań, Gniezno, Kalisz, Piła, Leszno) -->
+            <path id="reg-wielkopolska" data-id="wielkopolska" class="region-shape"
+              d="M 145,232 L 195,212 L 245,198 L 285,182 L 325,168 L 348,202 L 372,216 L 368,256 L 382,298 L 402,334 L 392,378 L 352,408 L 298,415 L 246,386 L 192,356 L 178,312 L 182,256 Z" />
+
+            <!-- 12. ZIEMIA ŁĘCZYCKA (Łęczyca, Zgierz, Piątek — north of Sieradzka, south of Kujawy) -->
+            <path id="reg-leczycka" data-id="leczycka" class="region-shape core-ziemia"
+              d="M 402,334 L 436,336 L 478,346 L 486,392 L 444,402 L 412,384 L 392,378 Z" />
+
+            <!-- 13. ZIEMIA SIERADZKA (Sieradz, Piotrków Trybunalski — central south of Łęczycka) -->
+            <path id="reg-sieradzka" data-id="sieradzka" class="region-shape core-ziemia"
+              d="M 392,378 L 412,384 L 444,402 L 486,392 L 494,438 L 478,488 L 432,496 L 406,456 L 392,418 Z" />
+
+            <!-- 14. ZIEMIA WIELUŃSKA (Wieluń — distinct wedge between Dolny Śląsk, Wielkopolska, Sieradzka, Małopolska & Górny Śląsk) -->
+            <path id="reg-wielunska" data-id="wielunska" class="region-shape core-ziemia"
+              d="M 352,408 L 392,378 L 392,418 L 406,456 L 432,496 L 396,514 L 358,484 L 346,446 Z" />
+
+            <!-- 15. DOLNY ŚLĄSK (Wrocław, Legnica, Głogów, Kłodzko — Sudetes border) -->
+            <path id="reg-dolny-slask" data-id="dolny-slask" class="region-shape"
+              d="M 138,328 L 178,312 L 192,356 L 246,386 L 298,415 L 352,408 L 346,446 L 358,484 L 336,536 L 288,566 L 256,554 L 242,576 L 214,552 L 166,506 L 144,442 L 148,382 Z" />
+
+            <!-- 16. GÓRNY ŚLĄSK (Opole, Bytom, Racibórz, Cieszyn — Moravian Gate) -->
+            <path id="reg-gorny-slask" data-id="gorny-slask" class="region-shape"
+              d="M 358,484 L 396,514 L 424,556 L 428,622 L 404,644 L 374,638 L 348,612 L 324,598 L 336,536 Z" />
+
+            <!-- 17. MAZOWSZE (Warszawa, Płock / Ziemia płocka, Kurpie) -->
+            <path id="reg-mazowsze" data-id="mazowsze" class="region-shape"
+              d="M 495,215 L 512,232 L 565,238 L 635,232 L 705,228 L 714,282 L 686,334 L 664,398 L 606,422 L 544,424 L 494,438 L 486,392 L 478,346 L 436,336 L 462,318 L 448,284 L 474,296 L 504,282 L 492,248 Z" />
+
+            <!-- 18. PODLASIE (Drohiczyn, Białystok, Bielsk Podlaski) -->
+            <path id="reg-podlasie" data-id="podlasie" class="region-shape"
+              d="M 705,228 L 735,198 L 758,214 L 788,196 L 814,242 L 818,318 L 782,368 L 728,376 L 686,334 L 714,282 Z" />
+
+            <!-- 19. ZIEMIA ŁUKOWSKA (Between Mazowsze, Podlasie, Polesie & Małopolska) -->
+            <path id="reg-lukowska" data-id="lukowska" class="region-shape core-ziemia"
+              d="M 664,398 L 686,334 L 728,376 L 764,398 L 748,438 L 694,442 L 656,424 Z" />
+
+            <!-- 20. POLESIE (Eastern strip along Bug river, south of Podlasie, east of Łukowska & Małopolska) -->
+            <path id="reg-polesie" data-id="polesie" class="region-shape core-ziemia"
+              d="M 782,368 L 818,318 L 832,374 L 844,448 L 814,478 L 774,468 L 748,438 L 764,398 L 728,376 Z" />
+
+            <!-- 21. MAŁOPOLSKA (Kraków, Sandomierz, Lubelszczyzna, Ziemia chełmska, Podhale & Tatry) -->
+            <path id="reg-malopolska" data-id="malopolska" class="region-shape"
+              d="M 432,496 L 478,488 L 494,438 L 544,424 L 606,422 L 664,398 L 656,424 L 694,442 L 748,438 L 774,468 L 814,478 L 838,538 L 792,566 L 736,592 L 684,624 L 634,664 L 584,668 L 542,684 L 516,668 L 476,658 L 428,622 L 424,556 L 396,514 Z" />
+
+            <!-- 22. ZIEMIA PRZEMYSKA I SANOCKA (Southeastern corner: Przemyśl, Sanok, Bieszczady) -->
+            <path id="reg-przemysko-sanocka" data-id="przemysko-sanocka" class="region-shape core-ziemia"
+              d="M 736,592 L 792,566 L 838,538 L 832,598 L 806,652 L 822,698 L 788,712 L 744,686 L 684,666 L 634,664 L 684,624 Z" />
+
+          </g>
+
+          <!-- ============================================================ -->
+          <!-- RIVERS OVERLAY (Wisła, Odra, Warta, Noteć, Narew, Bug, Pilica, San) -->
+          <!-- ============================================================ -->
+          <g id="rivers-layer" pointer-events="none" opacity="0.65">
+            <!-- Wisła -->
+            <path d="M 412,635 Q 452,616 508,596 T 602,512 T 566,372 T 478,292 T 426,225 T 432,126"
+              fill="none" stroke="#5ce1e6" stroke-width="2.3" stroke-linecap="round"/>
+            <!-- Odra -->
+            <path d="M 358,618 Q 318,548 272,496 T 178,402 T 134,302 T 114,195"
+              fill="none" stroke="#5ce1e6" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Warta -->
+            <path d="M 444,548 Q 422,448 368,392 T 264,316 T 142,272"
+              fill="none" stroke="#5ce1e6" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- Noteć -->
+            <path d="M 408,308 Q 332,256 254,252 T 168,266"
+              fill="none" stroke="#5ce1e6" stroke-width="1.4" stroke-linecap="round"/>
+            <!-- Narew -->
+            <path d="M 776,262 Q 694,274 622,296 T 548,334"
+              fill="none" stroke="#5ce1e6" stroke-width="1.6" stroke-linecap="round"/>
+            <!-- Bug -->
+            <path d="M 824,492 Q 778,414 726,356 T 608,322"
+              fill="none" stroke="#5ce1e6" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- Pilica -->
+            <path d="M 442,538 Q 478,478 518,442 T 582,422"
+              fill="none" stroke="#5ce1e6" stroke-width="1.4" stroke-linecap="round"/>
+            <!-- San -->
+            <path d="M 786,684 Q 764,632 746,594 T 692,556"
+              fill="none" stroke="#5ce1e6" stroke-width="1.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- ============================================================ -->
+          <!-- HISTORICAL CITIES LAYER (Toggled via button)                 -->
+          <!-- ============================================================ -->
+          <g id="cities-layer" pointer-events="none" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="700">
+            <!-- Cities injected dynamically via JS -->
+          </g>
+
+          <!-- ============================================================ -->
+          <!-- REGION LABELS LAYER (TOGGLED OR SHOWN WHEN SOLVED)           -->
+          <!-- ============================================================ -->
+          <g id="labels-layer" pointer-events="none" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" text-anchor="middle">
+            <!-- Labels injected dynamically via JS -->
+          </g>
+
+        </svg>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- LARGE PROMINENT ANIMATED MASCOT CELEBRATION OVERLAY (Minimum 240px SVG + Big Bubble) -->
+  <div id="mascot-container" onclick="hideMascotNow()" title="Kliknij, aby zamknąć"
+    class="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-40 hidden cursor-pointer max-w-[94vw] sm:max-w-lg">
+    <div class="flex items-end gap-2 sm:gap-3.5">
+      <!-- Big Golden-Bordered Speech Bubble -->
+      <div class="bg-gradient-to-br from-[#faf8f2] to-[#f3ebd3] text-[#051d15] border-[3px] border-[#d4af37] rounded-3xl rounded-br-none px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_14px_38px_rgba(0,0,0,0.65)] mb-8 sm:mb-12">
+        <div class="flex items-center gap-1.5 mb-0.5">
+          <span id="mascot-badge" class="inline-block px-2 py-0.5 rounded-full bg-[#0a3628] text-[#f5d76e] text-[10px] font-extrabold uppercase tracking-wider">
+            Diabeł Boruta
+          </span>
+        </div>
+        <p id="mascot-shout" class="font-display text-lg sm:text-2xl font-extrabold text-[#0a3628] leading-tight">
+          BRAWO! SZTOS!
+        </p>
+        <p id="mascot-sub" class="text-xs sm:text-sm font-bold text-emerald-900 mt-1 leading-snug">
+          Diabeł Boruta kłania się w pas!
+        </p>
+      </div>
+      <!-- Large 230px–260px Dynamic SVG Character Avatar -->
+      <div id="mascot-avatar" class="w-[185px] h-[185px] sm:w-[245px] sm:h-[245px] shrink-0 mascot-bob drop-shadow-[0_12px_24px_rgba(0,0,0,0.75)]">
+        <!-- SVG injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUND SUMMARY MODAL -->
+  <div id="summary-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-gradient-to-b from-[#12523e] to-[#051d15] border-2 border-[#f5d76e] rounded-3xl p-6 text-center shadow-[0_0_50px_rgba(212,175,55,0.45)] animate-pop">
+      <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-[#f5d76e] to-[#b8860b] flex items-center justify-center text-4xl shadow-lg mb-3">
+        🏆
+      </div>
+      <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[#f5d76e]">
+        Runda Ukończona!
+      </h2>
+      <p id="summary-rank" class="text-sm font-bold text-emerald-200 mt-1">
+        Tytuł: Wojewoda Wielki Koronny
+      </p>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-3 gap-2.5 my-5">
+        <div class="bg-[#051d15]/90 border border-[#d4af37]/50 rounded-2xl p-3">
+          <span class="block text-[11px] uppercase text-emerald-300 font-bold">Wynik</span>
+          <span id="stat-score" class="text-xl font-extrabold text-white">12/12</span>
+        </div>
+        <div class="bg-[#051d15]/90 border border-[#d4af37]/50 rounded-2xl p-3">
+          <span class="block text-[11px] uppercase text-emerald-300 font-bold">Max Seria</span>
+          <span id="stat-streak" class="text-xl font-extrabold text-[#f5d76e]">x6 🔥</span>
+        </div>
+        <div class="bg-[#051d15]/90 border border-[#d4af37]/50 rounded-2xl p-3">
+          <span class="block text-[11px] uppercase text-emerald-300 font-bold">Zdobyte PKT</span>
+          <span id="stat-xp" class="text-xl font-extrabold text-amber-300">+480</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button onclick="restartRound()"
+          class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-[#d4af37] to-[#f5d76e] hover:brightness-110 text-[#051d15] font-extrabold text-sm sm:text-base shadow-lg transition active:scale-95">
+          Jeszcze raz! ⚡
+        </button>
+        <button onclick="switchToOppositeMode()"
+          class="flex-1 py-3 px-4 rounded-2xl bg-[#0a3628] hover:bg-[#12523e] border border-[#d4af37] text-[#f5d76e] font-bold text-sm transition active:scale-95">
+          Zmień tryb 🗺️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER MICRO-NOTE -->
+  <footer class="w-full text-center py-1.5 text-[11px] text-emerald-300/65">
+    Kliknij właściwy region na mapie • Złote granice krain i ziem historycznych Polski
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. HISTORICAL REGIONS DATASET (22 Regions matching reference map)
+    // =========================================================================
+    const REGIONS_DATA = [
+      {
+        id: 'leczycka',
+        name: 'Ziemia łęczycka',
+        shortName: 'Z. łęczycka',
+        isCore: true,
+        lx: 444, ly: 368,
+        cities: 'Łęczyca, Zgierz, Brzeziny, Piątek',
+        hint: 'Geometryczny środek Polski! Na północ od Ziemi sieradzkiej, na południe od Kujaw.',
+        fact: 'Dom legendarnego diabła Boruty i miejsce geometrycznego środka Polski w Piątku.'
+      },
+      {
+        id: 'sieradzka',
+        name: 'Ziemia sieradzka',
+        shortName: 'Z. sieradzka',
+        isCore: true,
+        lx: 444, ly: 442,
+        cities: 'Sieradz, Piotrków Trybunalski, Szadek, Radomsko',
+        hint: 'Centralnie na południe od Ziemi łęczyckiej, między Wielkopolską/Ziemią wieluńską a Mazowszem i Małopolską.',
+        fact: 'W Piotrkowie Trybunalskim odbywały się sejmy walne i obradował Trybunał Koronny.'
+      },
+      {
+        id: 'wielunska',
+        name: 'Ziemia wieluńska',
+        shortName: 'Z. wieluńska',
+        isCore: true,
+        lx: 382, ly: 462,
+        cities: 'Wieluń, Ostrzeszów, Wieruszów',
+        hint: 'Wyraźny klin między Dolnym Śląskiem, Wielkopolską, Ziemią sieradzką, Małopolską i Górnym Śląskiem!',
+        fact: 'Historycznie związana z Wielkopolską, a administracyjnie łączona z województwem sieradzkim.'
+      },
+      {
+        id: 'dobrzynska',
+        name: 'Ziemia dobrzyńska',
+        shortName: 'Z. dobrzyńska',
+        isCore: true,
+        lx: 472, ly: 274,
+        cities: 'Dobrzyń nad Wisłą, Rypin, Lipno',
+        hint: 'Między Wisłą, Drwęcą a Skrwą — dokładnie na wschód od Kujaw i na południe od Ziemi chełmińskiej!',
+        fact: 'O tę ziemię toczyły się zażarte spory Polski z Zakonem Krzyżackim w XIV i XV wieku.'
+      },
+      {
+        id: 'chelminska',
+        name: 'Ziemia chełmińska',
+        shortName: 'Z. chełmińska',
+        isCore: true,
+        lx: 462, ly: 218,
+        cities: 'Chełmno, Toruń, Grudziądz, Brodnica',
+        hint: 'Między Wisłą, Drwęcą a Osą — na południe od Pomorza Gdańskiego i Warmii.',
+        fact: 'Słynęła z prawa chełmińskiego, na którym lokowano ponad 200 miast (w tym Warszawę).'
+      },
+      {
+        id: 'kujawy',
+        name: 'Kujawy',
+        shortName: 'Kujawy',
+        isCore: true,
+        lx: 406, ly: 276,
+        cities: 'Inowrocław, Brześć Kujawski, Kruszwica, Włocławek',
+        hint: 'Między Wielkopolską, Pomorzem Gdańskim, Ziemią chełmińską, Ziemią dobrzyńską a Ziemią łęczycką.',
+        fact: 'Kraina jeziora Gopło, Mysiej Wieży i kolebka władzy Władysława Łokietka.'
+      },
+      {
+        id: 'lubuska',
+        name: 'Ziemia lubuska',
+        shortName: 'Z. lubuska',
+        isCore: true,
+        lx: 136, ly: 282,
+        cities: 'Lubusz, Kostrzyn, Sulęcin, Świebodzin',
+        hint: 'Zachodni klin nad Odrą i Wartą, na południe od Pomorza Zachodniego i na północ od Łużyc.',
+        fact: 'Nazwa pochodzi od grodu Lubusz (Lebus) nad środkową Odrą — dawnego „klucza do Polski”.'
+      },
+      {
+        id: 'luzyce',
+        name: 'Łużyce (Dolne i Górne)',
+        shortName: 'Łużyce',
+        isCore: true,
+        lx: 121, ly: 382,
+        cities: 'Żary, Gubin, Zgorzelec, Lubań',
+        hint: 'Wąski pas przy samej zachodniej granicy na Nysie Łużyckiej, na południe od Ziemi lubuskiej.',
+        fact: 'Dzielą się na Łużyce Dolne (na północy) i Łużyce Górne (na południu przy Zgorzelcu).'
+      },
+      {
+        id: 'warmia',
+        name: 'Warmia',
+        shortName: 'Warmia',
+        isCore: true,
+        lx: 534, ly: 162,
+        cities: 'Lidzbark Warmiński, Olsztyn, Frombork, Braniewo',
+        hint: 'Charakterystyczny trójkątny klin od Zalewu Wiślanego po Olsztyn, wcięty głęboko w Mazury!',
+        fact: 'Autonomiczne dominium biskupów warmińskich; mieszkał tu i pracował Mikołaj Kopernik.'
+      },
+      {
+        id: 'suwalszczyzna',
+        name: 'Suwalszczyzna',
+        shortName: 'Suwalszczyzna',
+        isCore: true,
+        lx: 764, ly: 162,
+        cities: 'Suwałki, Augustów, Sejny',
+        hint: 'Północno-wschodni cypel Polski — na wschód od Mazur i na północ od Podlasia.',
+        fact: 'Kraina polodowcowych jezior (Hańcza, Wigry) i historycznych Jaćwingów.'
+      },
+      {
+        id: 'lukowska',
+        name: 'Ziemia łukowska',
+        shortName: 'Z. łukowska',
+        isCore: true,
+        lx: 712, ly: 406,
+        cities: 'Łuków, Kock, Stoczek Łukowski',
+        hint: 'Niewielka ziemia wciśnięta między Mazowsze, Podlasie, Polesie i Małopolskę!',
+        fact: 'Historycznie stanowiła północno-wschodnią część województwa lubelskiego w Małopolsce.'
+      },
+      {
+        id: 'polesie',
+        name: 'Polesie',
+        shortName: 'Polesie',
+        isCore: true,
+        lx: 794, ly: 416,
+        cities: 'Biała Podlaska, Terespol, Włodawa, Kodeń',
+        hint: 'Wschodni pas nad rzeką Bug — na południe od Podlasia, na wschód od Ziemi łukowskiej.',
+        fact: 'Zachodni skraj historycznego Polesia (Polesie Lubelskie/Podlaskie) nad Bugiem.'
+      },
+      {
+        id: 'przemysko-sanocka',
+        name: 'Ziemia przemyska i sanocka',
+        shortName: 'Z. przemyska i sanocka',
+        isCore: true,
+        lx: 764, ly: 636,
+        cities: 'Przemyśl, Sanok, Jarosław, Krosno',
+        hint: 'Południowo-wschodni kraniec Polski z Bieszczadami — na wschód od Małopolski.',
+        fact: 'Część dawnej Rusi Czerwonej włączona do Korony przez Kazimierza Wielkiego w XIV w.'
+      },
+      {
+        id: 'pomorze-zachodnie',
+        name: 'Pomorze Zachodnie',
+        shortName: 'Pomorze Zachodnie',
+        isCore: false,
+        lx: 224, ly: 152,
+        cities: 'Szczecin, Słupsk, Koszalin, Kołobrzeg',
+        hint: 'Od Zalewu Szczecińskiego i ujścia Odry aż po Słupsk i granicę z Wielkopolską.',
+        fact: 'Przez wieki rządzone przez słowiańską dynastię Gryfitów.'
+      },
+      {
+        id: 'pomorze-gdanskie',
+        name: 'Pomorze Gdańskie',
+        shortName: 'Pomorze Gdańskie',
+        isCore: false,
+        lx: 392, ly: 154,
+        cities: 'Gdańsk, Malbork, Tczew, Chojnice, Puck',
+        hint: 'Z Mierzeją Helską, Zatoką Gdańską, Kaszubami i Kociewiem; graniczy z Warmią i Ziemią chełmińską.',
+        fact: 'W Rzeczypospolitej Obojga Narodów znane jako Prusy Królewskie.'
+      },
+      {
+        id: 'mazury',
+        name: 'Mazury',
+        shortName: 'Mazury',
+        isCore: false,
+        lx: 638, ly: 184,
+        cities: 'Ełk, Giżycko, Mrągowo, Szczytno, Pisz',
+        hint: 'Na południe i wschód od trójkątnego klina Warmii, między Mazowszem a Suwalszczyzną.',
+        fact: 'Kraina Wielkich Jezior Mazurskich — dawna południowa część Prus Książęcych.'
+      },
+      {
+        id: 'wielkopolska',
+        name: 'Wielkopolska',
+        shortName: 'Wielkopolska',
+        isCore: false,
+        lx: 274, ly: 304,
+        cities: 'Poznań, Gniezno, Kalisz, Piła, Leszno',
+        hint: 'Rozległy region między Pomorzem Zachodnim, Ziemią lubuską, Dolnym Śląskiem a Kujawami.',
+        fact: 'Kolebka polskiej państwowości („Polonia Maior”) z pierwszą stolicą w Gnieźnie.'
+      },
+      {
+        id: 'dolny-slask',
+        name: 'Dolny Śląsk',
+        shortName: 'Dolny Śląsk',
+        isCore: false,
+        lx: 244, ly: 472,
+        cities: 'Wrocław, Legnica, Głogów, Świdnica, Kłodzko',
+        hint: 'Na południe od Ziemi lubuskiej i Wielkopolski, na zachód od Ziemi wieluńskiej i Górnego Śląska.',
+        fact: 'Kraina nad środkową Odrą i Sudetami ze stolicą we Wrocławiu.'
+      },
+      {
+        id: 'gorny-slask',
+        name: 'Górny Śląsk',
+        shortName: 'Górny Śląsk',
+        isCore: false,
+        lx: 382, ly: 572,
+        cities: 'Opole, Bytom, Gliwice, Racibórz, Cieszyn',
+        hint: 'Na wschód od Dolnego Śląska, na południe od Ziemi wieluńskiej, na zachód od Małopolski.',
+        fact: 'W górnym dorzeczu Odry i Wisły, obejmujący m.in. ziemię opolską i cieszyńską.'
+      },
+      {
+        id: 'mazowsze',
+        name: 'Mazowsze',
+        shortName: 'Mazowsze',
+        isCore: false,
+        lx: 584, ly: 326,
+        cities: 'Warszawa, Płock, Ciechanów, Ostrołęka, Czersk',
+        hint: 'Rozległy region centralno-wschodni z Warszawą, Płockiem i Kurpiami.',
+        fact: 'Obejmowało m.in. Ziemię płocką, Kurpie oraz księstwa czerskie i warszawskie.'
+      },
+      {
+        id: 'podlasie',
+        name: 'Podlasie',
+        shortName: 'Podlasie',
+        isCore: false,
+        lx: 756, ly: 292,
+        cities: 'Drohiczyn, Białystok, Bielsk Podlaski, Tykocin',
+        hint: 'Na południe od Suwalszczyzny, na wschód od Mazowsza, na północ od Ziemi łukowskiej i Polesia.',
+        fact: 'Historyczną stolicą województwa podlaskiego był Drohiczyn nad Bugiem.'
+      },
+      {
+        id: 'malopolska',
+        name: 'Małopolska',
+        shortName: 'Małopolska',
+        isCore: false,
+        lx: 586, ly: 536,
+        cities: 'Kraków, Sandomierz, Lublin, Chełm, Kielce',
+        hint: 'Ogromny region południowo-wschodni od Krakowa i Podhala po Sandomierz, Lubelszczyznę i Chełm.',
+        fact: 'Obejmowała Ziemię krakowską, sandomierską, lubelską, chełmską oraz Podhale.'
+      }
+    ];
+
+    // =========================================================================
+    // 1B. HISTORICAL CITIES COORDINATES (Matching reference map locations)
+    // =========================================================================
+    const CITIES_DATA = [
+      { name: 'Szczecin', x: 112, y: 215, anchor: 'start' },
+      { name: 'Słupsk', x: 282, y: 102, anchor: 'middle' },
+      { name: 'Gdańsk', x: 406, y: 126, anchor: 'start' },
+      { name: 'Malbork', x: 444, y: 152, anchor: 'start' },
+      { name: 'Lidzbark W.', x: 536, y: 146, anchor: 'middle' },
+      { name: 'Lubusz', x: 116, y: 274, anchor: 'start' },
+      { name: 'Poznań', x: 242, y: 314, anchor: 'end' },
+      { name: 'Gniezno', x: 318, y: 294, anchor: 'start' },
+      { name: 'Inowrocław', x: 386, y: 266, anchor: 'end' },
+      { name: 'Brześć Kuj.', x: 432, y: 308, anchor: 'end' },
+      { name: 'Chełmno', x: 434, y: 212, anchor: 'start' },
+      { name: 'Dobrzyń', x: 468, y: 286, anchor: 'start' },
+      { name: 'Płock', x: 506, y: 304, anchor: 'start' },
+      { name: 'Warszawa', x: 604, y: 356, anchor: 'start' },
+      { name: 'Drohiczyn', x: 734, y: 344, anchor: 'start' },
+      { name: 'Łęczyca', x: 434, y: 368, anchor: 'end' },
+      { name: 'Sieradz', x: 422, y: 426, anchor: 'start' },
+      { name: 'Wieluń', x: 398, y: 476, anchor: 'start' },
+      { name: 'Wrocław', x: 268, y: 472, anchor: 'end' },
+      { name: 'Opole', x: 356, y: 542, anchor: 'end' },
+      { name: 'Bytom', x: 416, y: 576, anchor: 'start' },
+      { name: 'Kraków', x: 478, y: 604, anchor: 'start' },
+      { name: 'Sandomierz', x: 642, y: 534, anchor: 'start' },
+      { name: 'Chełm', x: 782, y: 504, anchor: 'start' },
+      { name: 'Przemyśl', x: 794, y: 618, anchor: 'end' },
+      { name: 'Sanok', x: 742, y: 652, anchor: 'end' }
+    ];
+
+    // =========================================================================
+    // 2. LARGE, EXPRESSIVE ANIMATED MASCOT CHARACTERS (245px SVG + Big Shout)
+    // =========================================================================
+    const MASCOTS = [
+      {
+        name: 'Diabeł Boruta',
+        shouts: ['BRAWO! SZTOS!', 'ŁĘCZYCA DUMNA!', 'PIEKIELNIE DOBRZE!', 'ALE STRZAŁ!'],
+        subs: [
+          'Diabeł Boruta uchyla szlacheckiego kołpaka z Łęczycy!',
+          'Znasz mapę lepiej niż królewski poborca podatkowy!',
+          'Czysta magia prosto z zamku w Łęczycy!',
+          'Twoja seria płonie jak pochodnie na Wawelu!'
+        ],
+        svg: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <radialGradient id="borutaBg" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#17664e"/>
+                <stop offset="100%" stop-color="#051d15"/>
+              </radialGradient>
+            </defs>
+            <!-- Outer Gold Medallion -->
+            <circle cx="100" cy="104" r="88" fill="url(#borutaBg)" stroke="#f5d76e" stroke-width="6"/>
+            <circle cx="100" cy="104" r="80" fill="none" stroke="#d4af37" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <!-- Kontusz (Noble Coat) Shoulders -->
+            <path d="M36 168 Q52 136 100 136 Q148 136 164 168 Q138 188 100 188 Q62 188 36 168 Z" fill="#8b1e1e" stroke="#f5d76e" stroke-width="3"/>
+            <path d="M84 138 L100 176 L116 138" fill="#d4af37"/>
+            <!-- Devil Horns -->
+            <path d="M58 58 Q34 24 62 14 Q70 36 76 48 Z" fill="#f5d76e" stroke="#b8860b" stroke-width="2"/>
+            <path d="M142 58 Q166 24 138 14 Q130 36 124 48 Z" fill="#f5d76e" stroke="#b8860b" stroke-width="2"/>
+            <!-- Head -->
+            <circle cx="100" cy="96" r="46" fill="#d94e34" stroke="#7c2314" stroke-width="2.5"/>
+            <!-- Sarmatian Kołpak Hat -->
+            <path d="M52 68 Q100 38 148 68 L142 78 Q100 58 58 78 Z" fill="#0a3628" stroke="#f5d76e" stroke-width="3"/>
+            <circle cx="100" cy="46" r="8" fill="#f5d76e"/>
+            <path d="M100 46 Q116 24 128 32" fill="none" stroke="#faf8f2" stroke-width="4" stroke-linecap="round"/>
+            <!-- Expressive Eyes & Eyebrows -->
+            <path d="M68 82 L88 88" stroke="#2b1b17" stroke-width="4" stroke-linecap="round"/>
+            <path d="M132 82 L112 88" stroke="#2b1b17" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="80" cy="92" r="7.5" fill="#fff"/>
+            <circle cx="120" cy="92" r="7.5" fill="#fff"/>
+            <circle cx="82" cy="92" r="3.8" fill="#051d15"/>
+            <circle cx="122" cy="92" r="3.8" fill="#051d15"/>
+            <!-- Magnificent Sarmatian Mustache -->
+            <path d="M52 114 Q76 98 100 112 Q124 98 148 114 Q128 128 100 116 Q72 128 52 114 Z" fill="#1f120e"/>
+            <!-- Cheerful Open Grin -->
+            <path d="M80 122 Q100 142 120 122 Z" fill="#fff"/>
+          </svg>
+        `
+      },
+      {
+        name: 'Król Kazimierz Wielki',
+        shouts: ['KRÓLEWSKI RUCH!', 'ZŁOTA KORONA!', 'GENIUSZ GEOGRAFII!', 'WSPANIALE!'],
+        subs: [
+          'Zastał mapę pustą, a zostawił w pełni zaliczoną!',
+          'Król Kazimierz Wielki bije brawo z Wawelu!',
+          'To się nazywa prawdziwie królewska precyzja!',
+          'Otrzymujesz królewskie nadanie ziemskie w nagrodę!'
+        ],
+        svg: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <radialGradient id="kingBg" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#17664e"/>
+                <stop offset="100%" stop-color="#051d15"/>
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="104" r="88" fill="url(#kingBg)" stroke="#f5d76e" stroke-width="6"/>
+            <!-- Royal Ermine Robe -->
+            <path d="M36 170 Q54 136 100 136 Q146 136 164 170 Q138 188 100 188 Q62 188 36 170 Z" fill="#991b1b" stroke="#f5d76e" stroke-width="3"/>
+            <path d="M56 144 Q100 162 144 144 L136 178 Q100 184 64 178 Z" fill="#faf8f2"/>
+            <!-- Face -->
+            <circle cx="100" cy="98" r="44" fill="#f6c89f"/>
+            <!-- Royal Flowing Beard -->
+            <path d="M58 98 Q60 152 100 156 Q140 152 142 98 Q124 118 100 118 Q76 118 58 98 Z" fill="#d4b483" stroke="#9c7c4c" stroke-width="2"/>
+            <!-- Grand Golden Crown -->
+            <path d="M56 66 L62 28 L82 48 L100 20 L118 48 L138 28 L144 66 Z" fill="#f5d76e" stroke="#b8860b" stroke-width="2.5"/>
+            <circle cx="100" cy="52" r="5" fill="#dc2626"/>
+            <circle cx="76" cy="54" r="4" fill="#059669"/>
+            <circle cx="124" cy="54" r="4" fill="#059669"/>
+            <!-- Happy Eyes -->
+            <path d="M74 86 Q83 76 92 86" fill="none" stroke="#2b1b17" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M108 86 Q117 76 126 86" fill="none" stroke="#2b1b17" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- Big Smile -->
+            <path d="M82 106 Q100 124 118 106 Z" fill="#ffffff"/>
+          </svg>
+        `
+      },
+      {
+        name: 'Skrzydlaty Husarz',
+        shouts: ['SZARŻA SUKCESU!', 'NIE DO ZATRZYMANIA!', 'PETARDA! 🔥', 'MISTRZOSTWO!'],
+        subs: [
+          'Husaria pędzi po kolejny historyczny rekord!',
+          'Trafione prosto w dziesiątkę bez zawahania!',
+          'Twoje skupienie jest dziś twardsze niż stal!',
+          'Kombo rośnie szybciej niż szarża pod Kircholmem!'
+        ],
+        svg: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <radialGradient id="hussarBg" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#17664e"/>
+                <stop offset="100%" stop-color="#051d15"/>
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="104" r="88" fill="url(#hussarBg)" stroke="#f5d76e" stroke-width="6"/>
+            <!-- Towering Hussar Wings -->
+            <path d="M134 142 Q176 74 156 18 Q132 54 122 126 Z" fill="#faf8f2" stroke="#d4af37" stroke-width="3"/>
+            <path d="M150 34 L132 48 M152 54 L130 68 M150 74 L128 88 M144 94 L126 106" stroke="#d4af37" stroke-width="3"/>
+            <!-- Armor -->
+            <path d="M42 170 Q58 136 100 136 Q142 136 158 170 Q134 188 100 188 Q66 188 42 170 Z" fill="#64748b" stroke="#f5d76e" stroke-width="3"/>
+            <!-- Szyszak Helmet -->
+            <path d="M58 88 Q58 42 100 42 Q142 42 142 88 Z" fill="#94a3b8" stroke="#f5d76e" stroke-width="3"/>
+            <rect x="97" y="54" width="6" height="44" rx="2" fill="#f5d76e"/>
+            <!-- Face -->
+            <rect x="70" y="82" width="60" height="46" rx="20" fill="#f6c89f"/>
+            <!-- Eyes -->
+            <circle cx="84" cy="96" r="5" fill="#051d15"/>
+            <circle cx="116" cy="96" r="5" fill="#051d15"/>
+            <!-- Mustache & Smile -->
+            <path d="M76 112 Q100 104 124 112" stroke="#3e2723" stroke-width="4" stroke-linecap="round"/>
+            <path d="M84 116 Q100 130 116 116" fill="none" stroke="#051d15" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        name: 'Smok Wawelski',
+        shouts: ['OGIEŃ WIEDZY! 🔥', 'SMOCZY REFLEKS!', 'GENIALNIE!', 'BRAWO TY!'],
+        subs: [
+          'Nawet Smok Wawelski zieje złotym ogniem z zachwytu!',
+          'Małopolska i cała Korona biją Ci brawo!',
+          'Zero zawahania — czysta intuicja kartografa!',
+          'Twój mózg właśnie dostał potężny zastrzyk dopaminy!'
+        ],
+        svg: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <radialGradient id="dragonBg" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#17664e"/>
+                <stop offset="100%" stop-color="#051d15"/>
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="104" r="88" fill="url(#dragonBg)" stroke="#f5d76e" stroke-width="6"/>
+            <!-- Golden Spikes -->
+            <polygon points="100,24 90,46 110,46" fill="#f5d76e"/>
+            <polygon points="72,34 66,54 84,50" fill="#f5d76e"/>
+            <polygon points="128,34 116,50 134,54" fill="#f5d76e"/>
+            <!-- Dragon Head & Snout -->
+            <ellipse cx="100" cy="106" rx="52" ry="48" fill="#15803d" stroke="#f5d76e" stroke-width="3"/>
+            <ellipse cx="100" cy="122" rx="40" ry="26" fill="#22c55e"/>
+            <!-- Big Cheerful Eyes -->
+            <circle cx="78" cy="84" r="12" fill="#faf8f2" stroke="#f5d76e" stroke-width="2.5"/>
+            <circle cx="122" cy="84" r="12" fill="#faf8f2" stroke="#f5d76e" stroke-width="2.5"/>
+            <circle cx="80" cy="84" r="5.5" fill="#051d15"/>
+            <circle cx="120" cy="84" r="5.5" fill="#051d15"/>
+            <!-- Nostrils with Golden Spark -->
+            <circle cx="86" cy="114" r="4" fill="#052e16"/>
+            <circle cx="114" cy="114" r="4" fill="#052e16"/>
+            <!-- Happy Dragon Grin -->
+            <path d="M72 130 Q100 152 128 130" fill="none" stroke="#052e16" stroke-width="4.5" stroke-linecap="round"/>
+            <polygon points="82,133 88,142 93,134" fill="#faf8f2"/>
+            <polygon points="107,134 112,142 118,133" fill="#faf8f2"/>
+          </svg>
+        `
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    let gameMode = 'core'; // 'core' (Szybka Seria), 'all' (Pełna Mapa), 'explore' (Tryb Nauki)
+    let questionQueue = [];
+    let currentIndex = 0;
+    let currentTarget = null;
+    let score = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let xp = 0;
+    let roundXp = 0;
+    let showRivers = true;
+    let showCities = true;
+    let showLabels = false;
+    let soundEnabled = true;
+    let isTransitioning = false;
+    let hintUsedThisQuestion = false;
+    let solvedIds = new Set();
+    let mascotTimeout = null;
+
+    // =========================================================================
+    // 4. WEB AUDIO API DOPAMINE SOUND SYNTHESIZER
+    // =========================================================================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSuccessSound(currentStreak) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const pitchBoost = Math.min(currentStreak - 1, 8) * 35;
+        const notes = [523.25 + pitchBoost, 659.25 + pitchBoost, 783.99 + pitchBoost];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.065);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.065 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.26);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.065);
+          osc.stop(now + idx * 0.065 + 0.28);
+        });
+      } catch (e) {}
+    }
+
+    function playWrongSound() {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.linearRampToValueAtTime(145, now + 0.22);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } catch (e) {}
+    }
+
+    function playFanfareSound() {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const chord = [523.25, 659.25, 783.99, 1046.50];
+        chord.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.16, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.58);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+    }
+
+    // =========================================================================
+    // 5. CONFETTI PARTICLE ENGINE (Golden & Emerald Sparkles)
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const ctx = confettiCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function spawnConfetti(x, y, count = 36) {
+      const colors = ['#f5d76e', '#d4af37', '#fff8dc', '#34d399', '#f59e0b'];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 7.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3.5,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14
+        });
+      }
+    }
+
+    function updateConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.alpha -= 0.018;
+        p.rot += p.vRot;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      requestAnimationFrame(updateConfetti);
+    }
+    requestAnimationFrame(updateConfetti);
+
+    // =========================================================================
+    // 6. INITIALIZATION & MAP RENDERING (Regions, Cities, Labels)
+    // =========================================================================
+    function initMap() {
+      const labelsLayer = document.getElementById('labels-layer');
+      const citiesLayer = document.getElementById('cities-layer');
+      labelsLayer.innerHTML = '';
+      citiesLayer.innerHTML = '';
+
+      // Render Cities
+      CITIES_DATA.forEach(city => {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', city.x);
+        dot.setAttribute('cy', city.y);
+        dot.setAttribute('r', '2.6');
+        dot.setAttribute('fill', '#f5d76e');
+        dot.setAttribute('stroke', '#051d15');
+        dot.setAttribute('stroke-width', '1');
+        citiesLayer.appendChild(dot);
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const offsetX = city.anchor === 'end' ? -5 : (city.anchor === 'start' ? 5 : 0);
+        const offsetY = city.anchor === 'middle' ? -5 : 3;
+        label.setAttribute('x', city.x + offsetX);
+        label.setAttribute('y', city.y + offsetY);
+        label.setAttribute('text-anchor', city.anchor);
+        label.setAttribute('fill', '#f7e4a1');
+        label.setAttribute('paint-order', 'stroke');
+        label.setAttribute('stroke', '#051d15');
+        label.setAttribute('stroke-width', '2.6');
+        label.textContent = city.name;
+        citiesLayer.appendChild(label);
+      });
+
+      // Render Regions & Region Labels
+      REGIONS_DATA.forEach(region => {
+        const pathEl = document.getElementById(`reg-${region.id}`);
+        if (!pathEl) return;
+
+        pathEl.addEventListener('click', (e) => handleRegionClick(region, e));
+
+        const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textEl.setAttribute('id', `label-${region.id}`);
+        textEl.setAttribute('x', region.lx);
+        textEl.setAttribute('y', region.ly);
+        textEl.setAttribute('fill', '#ffffff');
+        textEl.setAttribute('font-size', region.isCore ? '10' : '12');
+        textEl.setAttribute('paint-order', 'stroke');
+        textEl.setAttribute('stroke', '#041610');
+        textEl.setAttribute('stroke-width', '3.2');
+        textEl.setAttribute('class', 'transition-opacity duration-300 opacity-0');
+        textEl.textContent = region.shortName;
+        labelsLayer.appendChild(textEl);
+      });
+
+      setGameMode('core');
+    }
+
+    function updateLabelsVisibility() {
+      REGIONS_DATA.forEach(r => {
+        const lbl = document.getElementById(`label-${r.id}`);
+        if (!lbl) return;
+        const shouldShow = showLabels || gameMode === 'explore' || solvedIds.has(r.id);
+        lbl.classList.toggle('opacity-0', !shouldShow);
+        lbl.classList.toggle('opacity-95', shouldShow);
+      });
+    }
+
+    function toggleRivers() {
+      showRivers = !showRivers;
+      document.getElementById('rivers-layer').style.opacity = showRivers ? '0.65' : '0';
+      document.getElementById('btn-toggle-rivers').textContent = showRivers ? '🌊 Rzeki: WŁ' : '🌊 Rzeki: WYŁ';
+    }
+
+    function toggleCities() {
+      showCities = !showCities;
+      document.getElementById('cities-layer').style.opacity = showCities ? '1' : '0';
+      document.getElementById('btn-toggle-cities').textContent = showCities ? '🏰 Miasta: WŁ' : '🏰 Miasta: WYŁ';
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById('btn-toggle-labels').textContent = showLabels ? '🏷️ Podpisy: WŁ' : '🏷️ Podpisy: WYŁ';
+      updateLabelsVisibility();
+    }
+
+    // =========================================================================
+    // 7. GAME MODES & ROUND GENERATION
+    // =========================================================================
+    function setGameMode(mode) {
+      gameMode = mode;
+      isTransitioning = false;
+      solvedIds.clear();
+      hideMascotNow();
+
+      const pills = {
+        core: document.getElementById('btn-mode-core'),
+        all: document.getElementById('btn-mode-all'),
+        explore: document.getElementById('btn-mode-explore')
+      };
+
+      Object.keys(pills).forEach(k => {
+        if (k === mode) {
+          pills[k].className = 'px-2.5 py-1.5 rounded-lg transition-all bg-[#d4af37] text-[#051d15] shadow font-extrabold';
+        } else {
+          pills[k].className = 'px-2.5 py-1.5 rounded-lg transition-all text-emerald-100 hover:text-[#f5d76e] font-bold';
+        }
+      });
+
+      document.querySelectorAll('.region-shape').forEach(el => {
+        el.classList.remove('solved', 'correct-flash', 'wrong-flash', 'hint-pulse', 'explore-active');
+      });
+
+      const quizPrompt = document.getElementById('quiz-prompt-card');
+      const exploreCard = document.getElementById('explore-card');
+      const progressContainer = document.getElementById('progress-container');
+
+      if (mode === 'explore') {
+        quizPrompt.classList.add('hidden');
+        progressContainer.classList.add('hidden');
+        exploreCard.classList.remove('hidden');
+        updateLabelsVisibility();
+        return;
+      }
+
+      quizPrompt.classList.remove('hidden');
+      progressContainer.classList.remove('hidden');
+      exploreCard.classList.add('hidden');
+
+      startNewRound();
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startNewRound() {
+      solvedIds.clear();
+      score = 0;
+      roundXp = 0;
+      currentIndex = 0;
+      isTransitioning = false;
+
+      document.querySelectorAll('.region-shape').forEach(el => {
+        el.classList.remove('solved', 'correct-flash', 'wrong-flash', 'hint-pulse', 'explore-active');
+      });
+
+      if (gameMode === 'core') {
+        // Szybka Seria: focuses on the 13 smaller Ziemie & distinctive regions (łęczycka, sieradzka, dobrzyńska, chełmińska, lubuska, etc.)
+        const coreRegions = REGIONS_DATA.filter(r => r.isCore);
+        questionQueue = shuffleArray(coreRegions);
+      } else {
+        // Pełna Mapa: all 22 regions
+        questionQueue = shuffleArray(REGIONS_DATA);
+      }
+
+      updateProgressUI();
+      updateLabelsVisibility();
+      loadCurrentQuestion();
+    }
+
+    function loadCurrentQuestion() {
+      if (currentIndex >= questionQueue.length) {
+        showRoundSummary();
+        return;
+      }
+
+      currentTarget = questionQueue[currentIndex];
+      hintUsedThisQuestion = false;
+
+      document.querySelectorAll('.region-shape').forEach(el => {
+        el.classList.remove('hint-pulse', 'wrong-flash');
+      });
+
+      const targetEl = document.getElementById('target-name');
+      targetEl.textContent = currentTarget.name;
+      targetEl.classList.remove('animate-pop');
+      void targetEl.offsetWidth;
+      targetEl.classList.add('animate-pop');
+
+      const hintEl = document.getElementById('hint-text');
+      hintEl.classList.add('hidden');
+      hintEl.textContent = `💡 ${currentTarget.hint}`;
+
+      const fb = document.getElementById('feedback-banner');
+      fb.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 8. INTERACTION & DOPAMINE FEEDBACK LOOP
+    // =========================================================================
+    function handleRegionClick(clickedRegion, event) {
+      // Allow immediate dismissal of mascot when clicking on map
+      if (!document.getElementById('mascot-container').classList.contains('hidden')) {
+        hideMascotNow();
+      }
+
+      // EXPLORE MODE
+      if (gameMode === 'explore') {
+        document.querySelectorAll('.region-shape').forEach(el => el.classList.remove('explore-active'));
+        document.getElementById(`reg-${clickedRegion.id}`).classList.add('explore-active');
+
+        document.getElementById('explore-title').textContent = clickedRegion.name;
+        document.getElementById('explore-desc').innerHTML = `
+          <span class="text-[#f5d76e] font-bold">Główne miasta:</span> ${clickedRegion.cities}<br/>
+          <span class="text-emerald-200">${clickedRegion.fact}</span>
+        `;
+        playSuccessSound(2);
+        return;
+      }
+
+      // QUIZ MODE
+      if (isTransitioning || !currentTarget) return;
+
+      const clickedEl = document.getElementById(`reg-${clickedRegion.id}`);
+      const targetEl = document.getElementById(`reg-${currentTarget.id}`);
+
+      if (clickedRegion.id === currentTarget.id) {
+        isTransitioning = true;
+        score++;
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+
+        const multiplier = Math.min(streak, 5);
+        const earned = (hintUsedThisQuestion ? 15 : 25) * multiplier;
+        xp += earned;
+        roundXp += earned;
+
+        solvedIds.add(currentTarget.id);
+        targetEl.classList.remove('hint-pulse');
+        targetEl.classList.add('correct-flash', 'solved');
+
+        playSuccessSound(streak);
+        updateHUD();
+        updateLabelsVisibility();
+
+        const clientX = event.clientX || window.innerWidth / 2;
+        const clientY = event.clientY || window.innerHeight / 2;
+        spawnConfetti(clientX, clientY, streak >= 3 ? 58 : 34);
+
+        const fb = document.getElementById('feedback-banner');
+        fb.className = 'mt-1.5 py-1 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide bg-emerald-950/95 text-[#f5d76e] border border-[#f5d76e]/70 animate-pop';
+        fb.textContent = `✨ Trafione! ${currentTarget.name} (+${earned} PKT • ${currentTarget.cities})`;
+        fb.classList.remove('hidden');
+
+        // Trigger Large Mascot Celebration frequently for strong dopamine feedback
+        if (currentTarget.isCore || streak >= 2 || Math.random() > 0.2) {
+          triggerMascotCelebration(currentTarget);
+        }
+
+        currentIndex++;
+        updateProgressUI();
+
+        setTimeout(() => {
+          targetEl.classList.remove('correct-flash');
+          isTransitioning = false;
+          loadCurrentQuestion();
+        }, 1100);
+
+      } else {
+        streak = 0;
+        updateHUD();
+        playWrongSound();
+
+        clickedEl.classList.remove('wrong-flash');
+        void clickedEl.offsetWidth;
+        clickedEl.classList.add('wrong-flash');
+
+        targetEl.classList.add('hint-pulse');
+
+        const fb = document.getElementById('feedback-banner');
+        fb.className = 'mt-1.5 py-1 px-3 rounded-xl text-xs sm:text-sm font-bold tracking-wide bg-red-950/95 text-amber-200 border border-red-400/60 animate-pop';
+        fb.textContent = `Ups! Kliknięto: ${clickedRegion.name}. Spójrz na złoty błysk na mapie! 👇`;
+        fb.classList.remove('hidden');
+
+        setTimeout(() => {
+          clickedEl.classList.remove('wrong-flash');
+        }, 550);
+      }
+    }
+
+    function showMicroHint() {
+      if (!currentTarget) return;
+      hintUsedThisQuestion = true;
+      const hintEl = document.getElementById('hint-text');
+      hintEl.textContent = `💡 ${currentTarget.hint}`;
+      hintEl.classList.remove('hidden');
+      hintEl.classList.add('animate-pop');
+    }
+
+    function pulseTargetLocation() {
+      if (!currentTarget) return;
+      hintUsedThisQuestion = true;
+      document.getElementById(`reg-${currentTarget.id}`).classList.add('hint-pulse');
+    }
+
+    // =========================================================================
+    // 9. LARGE MASCOT POP-UP CHARACTER SYSTEM (Auto-hides in ~1.65s)
+    // =========================================================================
+    function triggerMascotCelebration(region) {
+      const container = document.getElementById('mascot-container');
+      const badgeEl = document.getElementById('mascot-badge');
+      const shoutEl = document.getElementById('mascot-shout');
+      const subEl = document.getElementById('mascot-sub');
+      const avatarEl = document.getElementById('mascot-avatar');
+
+      let mascot;
+      if (region.id === 'leczycka' || region.id === 'sieradzka') {
+        mascot = MASCOTS[0]; // Diabeł Boruta
+      } else if (region.id === 'malopolska' || region.id === 'przemysko-sanocka') {
+        mascot = MASCOTS[3]; // Smok Wawelski
+      } else {
+        mascot = MASCOTS[Math.floor(Math.random() * MASCOTS.length)];
+      }
+
+      const randomShout = mascot.shouts[Math.floor(Math.random() * mascot.shouts.length)];
+      const randomSub = mascot.subs[Math.floor(Math.random() * mascot.subs.length)];
+
+      badgeEl.textContent = mascot.name;
+      shoutEl.textContent = streak >= 3 ? `${randomShout} • COMBO x${Math.min(streak, 5)}!` : randomShout;
+      subEl.textContent = randomSub;
+      avatarEl.innerHTML = mascot.svg;
+
+      if (mascotTimeout) clearTimeout(mascotTimeout);
+
+      container.classList.remove('hidden', 'mascot-exit');
+      void container.offsetWidth;
+      container.classList.add('mascot-enter');
+
+      mascotTimeout = setTimeout(() => {
+        hideMascotNow();
+      }, 1650);
+    }
+
+    function hideMascotNow() {
+      const container = document.getElementById('mascot-container');
+      if (container.classList.contains('hidden')) return;
+      if (mascotTimeout) clearTimeout(mascotTimeout);
+
+      container.classList.remove('mascot-enter');
+      container.classList.add('mascot-exit');
+      setTimeout(() => {
+        container.classList.add('hidden');
+      }, 280);
+    }
+
+    // =========================================================================
+    // 10. HUD & ROUND SUMMARY UPDATES
+    // =========================================================================
+    function updateHUD() {
+      document.getElementById('xp-text').textContent = xp;
+      const mult = Math.max(1, Math.min(streak, 5));
+      document.getElementById('combo-text').textContent = streak >= 5 ? 'MAX x5!' : `x${mult}`;
+
+      const badge = document.getElementById('combo-badge');
+      const icon = document.getElementById('combo-icon');
+      if (streak >= 3) {
+        badge.classList.add('fever-glow', 'border-[#f5d76e]');
+        icon.textContent = '⚡';
+      } else {
+        badge.classList.remove('fever-glow', 'border-[#f5d76e]');
+        icon.textContent = '🔥';
+      }
+    }
+
+    function updateProgressUI() {
+      const total = questionQueue.length || 1;
+      const pct = Math.round((currentIndex / total) * 100);
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-label').textContent = `${currentIndex} / ${total}`;
+    }
+
+    function showRoundSummary() {
+      playFanfareSound();
+      spawnConfetti(window.innerWidth * 0.3, window.innerHeight * 0.4, 60);
+      spawnConfetti(window.innerWidth * 0.7, window.innerHeight * 0.4, 60);
+
+      const total = questionQueue.length;
+      const ratio = score / total;
+      let rank = 'Tytuł: Kasztelan Ziem Polskich';
+      if (ratio === 1) rank = 'Tytuł: Król Geografii Historycznej 👑';
+      else if (ratio >= 0.8) rank = 'Tytuł: Wielki Kanclerz Koronny ⚔️';
+      else if (ratio >= 0.6) rank = 'Tytuł: Wojewoda Królewski 🛡️';
+
+      document.getElementById('summary-rank').textContent = rank;
+      document.getElementById('stat-score').textContent = `${score}/${total}`;
+      document.getElementById('stat-streak').textContent = `x${Math.max(1, maxStreak)} 🔥`;
+      document.getElementById('stat-xp').textContent = `+${roundXp}`;
+
+      const modal = document.getElementById('summary-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function restartRound() {
+      const modal = document.getElementById('summary-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      startNewRound();
+    }
+
+    function switchToOppositeMode() {
+      const modal = document.getElementById('summary-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      setGameMode(gameMode === 'core' ? 'all' : 'core');
+    }
+
+    window.addEventListener('DOMContentLoaded', initMap);
+  </script>
+</body>
+</html>
