@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atlas Europy — Quiz Państw i Stolic</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- D3.js & TopoJSON do renderowania realnej mapy konturowej Europy -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://unpkg.com/topojson-client@3"></script>
+    <!-- Google Fonts: Cinzel (szeryfowy, klasyczny nagłówek) oraz Plus Jakarta Sans (czytelny interfejs) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #071e18;
+            --bg-emerald: #0b2b22;
+            --bg-card: #11382d;
+            --bg-card-hover: #184a3c;
+            --gold-primary: #d4af37;
+            --gold-light: #f3d982;
+            --gold-dark: #9c7c1c;
+            --text-cream: #f8f5ec;
+            --text-muted: #b6c7c1;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-cream);
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(24, 74, 60, 0.45) 0%, transparent 50%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-serif-gold {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Złote obramowania i cienie */
+        .gold-border {
+            border: 1px solid rgba(212, 175, 55, 0.35);
+        }
+        .gold-border-strong {
+            border: 1.5px solid #d4af37;
+        }
+        .gold-glow {
+            box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.6), 0 0 20px rgba(212, 175, 55, 0.12);
+        }
+
+        /* Stylowanie mapy SVG */
+        #europe-map-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+        #europe-map-svg:active {
+            cursor: grabbing;
+        }
+
+        .country-path {
+            fill: #134235;
+            stroke: rgba(212, 175, 55, 0.32);
+            stroke-width: 0.7px;
+            transition: fill 0.35s ease, stroke 0.35s ease, filter 0.35s ease;
+        }
+
+        .country-context {
+            fill: #09241d;
+            stroke: rgba(212, 175, 55, 0.14);
+            stroke-width: 0.5px;
+        }
+
+        .country-target {
+            fill: #d4af37 !important;
+            stroke: #fff6d6 !important;
+            stroke-width: 1.6px !important;
+            filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.75));
+            animation: pulseGold 2.4s infinite ease-in-out;
+        }
+
+        .country-solved-correct {
+            fill: #279169 !important;
+            stroke: #f3d982 !important;
+            stroke-width: 1.4px !important;
+        }
+
+        .country-solved-wrong {
+            fill: #9e3333 !important;
+            stroke: #f3d982 !important;
+            stroke-width: 1.4px !important;
+        }
+
+        @keyframes pulseGold {
+            0%, 100% {
+                fill: #d4af37;
+                filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.65));
+            }
+            50% {
+                fill: #f1d37a;
+                filter: drop-shadow(0 0 16px rgba(243, 217, 130, 0.95));
+            }
+        }
+
+        /* Pinezka stolicy na mapie */
+        .capital-marker-pulse {
+            animation: pingCapital 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+
+        @keyframes pingCapital {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.95;
+            }
+            100% {
+                transform: scale(2.8);
+                opacity: 0;
+            }
+        }
+
+        /* Przyciski odpowiedzi */
+        .option-btn {
+            background: linear-gradient(145deg, #133f33, #0e3026);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            color: #f8f5ec;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: linear-gradient(145deg, #1b5444, #144033);
+            border-color: #d4af37;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 12px rgba(212, 175, 55, 0.2);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-correct {
+            background: linear-gradient(145deg, #196b4d, #12523a) !important;
+            border-color: #6ee7b7 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 16px rgba(52, 211, 153, 0.3) !important;
+        }
+
+        .option-wrong {
+            background: linear-gradient(145deg, #7f2323, #611818) !important;
+            border-color: #fca5a5 !important;
+            color: #ffffff !important;
+        }
+
+        .option-dimmed {
+            opacity: 0.45;
+        }
+
+        /* Złoty przycisk główny */
+        .btn-gold {
+            background: linear-gradient(135deg, #f1d37a 0%, #d4af37 50%, #b38e24 100%);
+            color: #071e18;
+            font-weight: 700;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
+        }
+        .btn-gold:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(212, 175, 55, 0.5);
+        }
+
+        /* Pasek przewijania */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #071e18;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #9c7c1c;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-[#d4af37] selection:text-[#071e18]">
+
+    <!-- Górny pasek nawigacyjny ze statystykami -->
+    <header class="w-full border-b border-[#d4af37]/25 bg-[#09241d]/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo i Tytuł -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#f1d37a] via-[#d4af37] to-[#9c7c1c] flex items-center justify-center shadow-lg">
+                    <svg class="w-6 h-6 text-[#071e18]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+                        <path d="M2 12h20"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-serif-gold text-lg sm:text-xl font-bold tracking-wider text-[#f3d982] leading-tight">
+                        ATLAS EUROPY
+                    </h1>
+                    <p class="text-xs text-[#b6c7c1] tracking-wide">Państwa &amp; Stolice</p>
+                </div>
+            </div>
+
+            <!-- Panel statystyk (widoczny podczas gry) -->
+            <div id="hud-stats" class="flex items-center gap-2 sm:gap-4">
+                <div class="px-3 py-1.5 rounded-xl bg-[#0f3329] gold-border flex items-center gap-2">
+                    <span class="text-xs uppercase tracking-wider text-[#b6c7c1]">Runda</span>
+                    <span id="hud-round" class="font-bold text-sm sm:text-base text-[#f3d982]">1 / 10</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-[#0f3329] gold-border flex items-center gap-2">
+                    <span class="text-xs uppercase tracking-wider text-[#b6c7c1]">Punkty</span>
+                    <span id="hud-score" class="font-bold text-sm sm:text-base text-[#f3d982]">0</span>
+                </div>
+                <div class="hidden sm:flex px-3 py-1.5 rounded-xl bg-[#0f3329] gold-border items-center gap-1.5" title="Seria bezbłędnych rund">
+                    <span class="text-xs uppercase tracking-wider text-[#b6c7c1]">Seria</span>
+                    <span id="hud-streak" class="font-bold text-base text-[#f3d982]">0</span>
+                    <span class="text-amber-400 text-sm">✦</span>
+                </div>
+                <button id="btn-open-settings" class="p-2 rounded-xl bg-[#11382d] hover:bg-[#1a4f40] gold-border text-[#f3d982] transition" title="Nowa gra / Ustawienia">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <!-- Pasek postępu -->
+        <div class="w-full h-1 bg-[#071e18]">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-[#9c7c1c] via-[#d4af37] to-[#f3d982] transition-all duration-500" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Główny obszar aplikacji -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col lg:flex-row gap-5 sm:gap-6 items-stretch">
+
+        <!-- LEWA / GÓRNA KOLUMNA: Interaktywna Mapa Europy -->
+        <section class="w-full lg:w-[58%] flex flex-col rounded-2xl bg-[#0b2b22] gold-border gold-glow overflow-hidden relative min-h-[340px] sm:min-h-[450px] lg:min-h-[560px]">
+            <!-- Nagłówek mapy + kontrolki widoku -->
+            <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
+                <div class="px-3 py-1.5 rounded-xl bg-[#071e18]/85 backdrop-blur-md gold-border pointer-events-auto flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#d4af37] animate-pulse"></span>
+                    <span id="map-badge-text" class="text-xs sm:text-sm font-medium text-[#f8f5ec]">Zlokalizuj podświetlone państwo</span>
+                </div>
+
+                <!-- Przyciski przybliżania / resetu widoku mapy -->
+                <div class="flex items-center gap-1.5 pointer-events-auto">
+                    <button id="btn-zoom-target" class="px-2.5 py-1.5 rounded-xl bg-[#071e18]/85 hover:bg-[#134235] backdrop-blur-md gold-border text-xs font-medium text-[#f3d982] transition flex items-center gap-1" title="Przybliż na podświetlony kraj">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/>
+                        </svg>
+                        <span class="hidden sm:inline">Zbliż</span>
+                    </button>
+                    <button id="btn-zoom-reset" class="px-2.5 py-1.5 rounded-xl bg-[#071e18]/85 hover:bg-[#134235] backdrop-blur-md gold-border text-xs font-medium text-[#f8f5ec] transition" title="Pokaż całą Europę">
+                        Cała Europa
+                    </button>
+                </div>
+            </div>
+
+            <!-- Ekran ładowania mapy -->
+            <div id="map-loader" class="absolute inset-0 z-20 bg-[#0b2b22] flex flex-col items-center justify-center gap-3">
+                <div class="w-12 h-12 rounded-full border-4 border-[#d4af37]/20 border-t-[#d4af37] animate-spin"></div>
+                <p class="text-sm text-[#f3d982] font-medium tracking-wide">Wczytywanie kartografii Europy...</p>
+            </div>
+
+            <!-- Kontener SVG dla mapy D3 -->
+            <div id="map-container" class="w-full h-full flex-1 bg-[#08221b] relative">
+                <svg id="europe-map-svg"></svg>
+            </div>
+
+            <!-- Legenda w dolnym rogu mapy -->
+            <div class="px-4 py-2.5 bg-[#071e18]/90 border-t border-[#d4af37]/20 flex flex-wrap items-center justify-between gap-2 text-xs text-[#b6c7c1]">
+                <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-sm bg-[#d4af37] inline-block shadow-[0_0_6px_#d4af37]"></span>
+                        Szukane państwo
+                    </span>
+                    <span id="legend-capital" class="hidden items-center gap-1.5 text-[#f3d982]">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white border-2 border-[#d4af37] inline-block"></span>
+                        <span id="legend-capital-name">Stolica</span>
+                    </span>
+                </div>
+                <span class="text-[11px] opacity-80">Możesz przybliżać i przesuwać mapę</span>
+            </div>
+        </section>
+
+        <!-- PRAWA / DOLNA KOLUMNA: Panel Quizu -->
+        <section class="w-full lg:w-[42%] flex flex-col justify-between rounded-2xl bg-[#11382d]/95 gold-border gold-glow p-5 sm:p-6 relative">
+            
+            <!-- EKRAN ROZGRYWKI -->
+            <div id="quiz-active-view" class="flex flex-col h-full justify-between gap-5">
+                <div>
+                    <!-- Wskaźnik etapu (Krok 1: Państwo -> Krok 2: Stolica) -->
+                    <div class="flex items-center gap-2 mb-5">
+                        <div id="step-pill-1" class="flex-1 py-2 px-3 rounded-xl border border-[#d4af37] bg-[#d4af37]/15 flex items-center justify-center gap-2 transition-all">
+                            <span class="w-5 h-5 rounded-full bg-[#d4af37] text-[#071e18] text-xs font-bold flex items-center justify-center">1</span>
+                            <span class="text-xs sm:text-sm font-semibold text-[#f3d982]">Państwo</span>
+                        </div>
+                        <div class="w-4 h-[1px] bg-[#d4af37]/40"></div>
+                        <div id="step-pill-2" class="flex-1 py-2 px-3 rounded-xl border border-[#d4af37]/25 bg-[#0b2b22]/60 flex items-center justify-center gap-2 opacity-60 transition-all">
+                            <span id="step-num-2" class="w-5 h-5 rounded-full bg-[#1a4f40] text-[#b6c7c1] text-xs font-bold flex items-center justify-center">2</span>
+                            <span class="text-xs sm:text-sm font-semibold text-[#b6c7c1]">Stolica</span>
+                        </div>
+                    </div>
+
+                    <!-- ETAP 1: PYTANIE O PAŃSTWO -->
+                    <div id="stage-country-box" class="transition-all duration-300">
+                        <div class="mb-3">
+                            <span class="text-xs uppercase tracking-widest text-[#d4af37] font-semibold">Etap I • Identyfikacja konturu</span>
+                            <h2 class="font-serif-gold text-xl sm:text-2xl font-bold text-[#f8f5ec] mt-1">
+                                Jakie państwo podświetlono na złoto?
+                            </h2>
+                        </div>
+
+                        <div id="country-options" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 mt-4">
+                            <!-- Przyciski generowane przez JS -->
+                        </div>
+
+                        <!-- Komunikat po wyborze państwa -->
+                        <div id="country-feedback" class="hidden mt-3 p-3 rounded-xl text-sm font-medium border"></div>
+                    </div>
+
+                    <!-- ETAP 2: PYTANIE O STOLICĘ (Odblokowuje się po etapie 1) -->
+                    <div id="stage-capital-box" class="hidden mt-5 pt-5 border-t border-[#d4af37]/25 transition-all duration-300">
+                        <div class="mb-3">
+                            <span class="text-xs uppercase tracking-widest text-[#d4af37] font-semibold">Etap II • Stolica państwa</span>
+                            <h2 id="capital-question-title" class="font-serif-gold text-xl sm:text-2xl font-bold text-[#f8f5ec] mt-1">
+                                Jaka jest stolica tego państwa?
+                            </h2>
+                        </div>
+
+                        <div id="capital-options" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 mt-4">
+                            <!-- Przyciski generowane przez JS -->
+                        </div>
+
+                        <!-- Komunikat po wyborze stolicy -->
+                        <div id="capital-feedback" class="hidden mt-3 p-3 rounded-xl text-sm font-medium border"></div>
+                    </div>
+                </div>
+
+                <!-- Dolny przycisk przejścia do kolejnej rundy -->
+                <div id="next-round-container" class="hidden pt-3 border-t border-[#d4af37]/20">
+                    <button id="btn-next-round" class="w-full py-3.5 px-6 rounded-xl btn-gold text-base flex items-center justify-center gap-2 cursor-pointer">
+                        <span id="btn-next-text">Następne państwo</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- EKRAN PODSUMOWANIA KOŃCOWEGO -->
+            <div id="quiz-summary-view" class="hidden flex-col justify-between h-full text-center py-2">
+                <div>
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-[#f1d37a] to-[#9c7c1c] flex items-center justify-center shadow-lg mb-4">
+                        <svg class="w-9 h-9 text-[#071e18]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15l-2 5l9-11h-5l2-5l-9 11h5z"/>
+                        </svg>
+                    </div>
+                    <span class="text-xs uppercase tracking-widest text-[#d4af37] font-semibold">Ukończono ekspedycję</span>
+                    <h2 class="font-serif-gold text-2xl sm:text-3xl font-bold text-[#f3d982] mt-1">Podsumowanie Wyników</h2>
+                    <p id="summary-rank-title" class="text-sm text-[#b6c7c1] mt-1">Znakomita znajomość mapy Europy!</p>
+
+                    <!-- Karty wyników -->
+                    <div class="grid grid-cols-3 gap-2.5 my-5">
+                        <div class="p-3 rounded-xl bg-[#0b2b22] gold-border">
+                            <div class="text-xs text-[#b6c7c1]">Punkty</div>
+                            <div id="summary-points" class="text-xl sm:text-2xl font-bold text-[#f3d982] mt-0.5">0 / 20</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#0b2b22] gold-border">
+                            <div class="text-xs text-[#b6c7c1]">Skuteczność</div>
+                            <div id="summary-percent" class="text-xl sm:text-2xl font-bold text-[#f3d982] mt-0.5">0%</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#0b2b22] gold-border">
+                            <div class="text-xs text-[#b6c7c1]">Najlepsza seria</div>
+                            <div id="summary-best-streak" class="text-xl sm:text-2xl font-bold text-[#f3d982] mt-0.5">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Szczegółowa lista rund -->
+                    <div class="text-left">
+                        <h3 class="text-xs uppercase tracking-wider text-[#d4af37] font-semibold mb-2">Przegląd odpowiedzi:</h3>
+                        <div id="summary-history-list" class="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                            <!-- Elementy historii generowane przez JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-4 border-t border-[#d4af37]/25 space-y-2.5">
+                    <button id="btn-restart-same" class="w-full py-3.5 px-6 rounded-xl btn-gold text-base cursor-pointer">
+                        Zagraj ponownie
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL WYBORU DŁUGOŚCI QUIZU / USTAWIEŃ -->
+    <div id="settings-modal" class="fixed inset-0 z-50 bg-[#04120e]/85 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl bg-[#11382d] gold-border-strong gold-glow p-6 text-center relative">
+            <h2 class="font-serif-gold text-2xl font-bold text-[#f3d982]">Nowa Rozgrywka</h2>
+            <p class="text-sm text-[#b6c7c1] mt-1">Wybierz liczbę państw Europy w quizie:</p>
+
+            <div class="grid grid-cols-1 gap-3 my-6">
+                <button data-rounds="10" class="round-select-btn p-4 rounded-xl bg-[#0b2b22] hover:bg-[#184a3c] gold-border text-left flex items-center justify-between transition cursor-pointer">
+                    <div>
+                        <div class="font-bold text-[#f8f5ec]">Szybka ekspedycja (10 państw)</div>
+                        <div class="text-xs text-[#b6c7c1]">Maksymalnie 20 punktów do zdobycia</div>
+                    </div>
+                    <span class="text-[#d4af37] font-bold">10 &rarr;</span>
+                </button>
+
+                <button data-rounds="20" class="round-select-btn p-4 rounded-xl bg-[#0b2b22] hover:bg-[#184a3c] gold-border text-left flex items-center justify-between transition cursor-pointer">
+                    <div>
+                        <div class="font-bold text-[#f8f5ec]">Klasyczny atlas (20 państw)</div>
+                        <div class="text-xs text-[#b6c7c1]">Maksymalnie 40 punktów do zdobycia</div>
+                    </div>
+                    <span class="text-[#d4af37] font-bold">20 &rarr;</span>
+                </button>
+
+                <button data-rounds="all" class="round-select-btn p-4 rounded-xl bg-[#0b2b22] hover:bg-[#184a3c] gold-border text-left flex items-center justify-between transition cursor-pointer">
+                    <div>
+                        <div class="font-bold text-[#f8f5ec]">Pełna mapa Europy (41 państw)</div>
+                        <div class="text-xs text-[#b6c7c1]">Wszystkie kraje od Islandii po Cypr</div>
+                    </div>
+                    <span class="text-[#d4af37] font-bold">41 &rarr;</span>
+                </button>
+            </div>
+
+            <button id="btn-close-modal" class="text-xs uppercase tracking-wider text-[#b6c7c1] hover:text-[#f3d982] py-2 px-4 cursor-pointer">
+                Anuluj i wróć do gry
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Baza danych państw Europy (ISO Numeric ID z world-atlas, polska nazwa, stolica, współrzędne stolicy [lon, lat], region)
+         */
+        const EUROPEAN_COUNTRIES = [
+            { id: "616", name: "Polska", capital: "Warszawa", coords: [21.0122, 52.2297], region: "Central" },
+            { id: "276", name: "Niemcy", capital: "Berlin", coords: [13.4050, 52.5200], region: "Central" },
+            { id: "250", name: "Francja", capital: "Paryż", coords: [2.3522, 48.8566], region: "West" },
+            { id: "724", name: "Hiszpania", capital: "Madryt", coords: [-3.7038, 40.4168], region: "South" },
+            { id: "380", name: "Włochy", capital: "Rzym", coords: [12.4964, 41.9028], region: "South" },
+            { id: "826", name: "Wielka Brytania", capital: "Londyn", coords: [-0.1276, 51.5072], region: "West" },
+            { id: "372", name: "Irlandia", capital: "Dublin", coords: [-6.2603, 53.3498], region: "West" },
+            { id: "620", name: "Portugalia", capital: "Lizbona", coords: [-9.1393, 38.7223], region: "South" },
+            { id: "528", name: "Holandia", capital: "Amsterdam", coords: [4.9041, 52.3676], region: "West" },
+            { id: "056", name: "Belgia", capital: "Bruksela", coords: [4.3517, 50.8503], region: "West" },
+            { id: "442", name: "Luksemburg", capital: "Luksemburg", coords: [6.1296, 49.6116], region: "West" },
+            { id: "756", name: "Szwajcaria", capital: "Berno", coords: [7.4474, 46.9480], region: "Central" },
+            { id: "040", name: "Austria", capital: "Wiedeń", coords: [16.3738, 48.2082], region: "Central" },
+            { id: "203", name: "Czechy", capital: "Praga", coords: [14.4378, 50.0755], region: "Central" },
+            { id: "703", name: "Słowacja", capital: "Bratysława", coords: [17.1077, 48.1486], region: "Central" },
+            { id: "348", name: "Węgry", capital: "Budapeszt", coords: [19.0402, 47.4979], region: "Central" },
+            { id: "208", name: "Dania", capital: "Kopenhaga", coords: [12.5683, 55.6761], region: "North" },
+            { id: "578", name: "Norwegia", capital: "Oslo", coords: [10.7522, 59.9139], region: "North" },
+            { id: "752", name: "Szwecja", capital: "Sztokholm", coords: [18.0686, 59.3293], region: "North" },
+            { id: "246", name: "Finlandia", capital: "Helsinki", coords: [24.9384, 60.1699], region: "North" },
+            { id: "352", name: "Islandia", capital: "Reykjavik", coords: [-21.9426, 64.1466], region: "North" },
+            { id: "233", name: "Estonia", capital: "Tallinn", coords: [24.7536, 59.4370], region: "Baltic" },
+            { id: "428", name: "Łotwa", capital: "Ryga", coords: [24.1052, 56.9496], region: "Baltic" },
+            { id: "440", name: "Litwa", capital: "Wilno", coords: [25.2797, 54.6872], region: "Baltic" },
+            { id: "112", name: "Białoruś", capital: "Mińsk", coords: [27.5615, 53.9045], region: "East" },
+            { id: "804", name: "Ukraina", capital: "Kijów", coords: [30.5234, 50.4501], region: "East" },
+            { id: "498", name: "Mołdawia", capital: "Kiszyniów", coords: [28.8638, 47.0105], region: "East" },
+            { id: "642", name: "Rumunia", capital: "Bukareszt", coords: [26.1025, 44.4268], region: "Balkans" },
+            { id: "100", name: "Bułgaria", capital: "Sofia", coords: [23.3219, 42.6977], region: "Balkans" },
+            { id: "300", name: "Grecja", capital: "Ateny", coords: [23.7275, 37.9838], region: "Balkans" },
+            { id: "705", name: "Słowenia", capital: "Lublana", coords: [14.5058, 46.0569], region: "Balkans" },
+            { id: "191", name: "Chorwacja", capital: "Zagrzeb", coords: [15.9819, 45.8150], region: "Balkans" },
+            { id: "070", name: "Bośnia i Hercegowina", capital: "Sarajewo", coords: [18.4131, 43.8563], region: "Balkans" },
+            { id: "688", name: "Serbia", capital: "Belgrad", coords: [20.4489, 44.7866], region: "Balkans" },
+            { id: "499", name: "Czarnogóra", capital: "Podgorica", coords: [19.2594, 42.4304], region: "Balkans" },
+            { id: "008", name: "Albania", capital: "Tirana", coords: [19.8187, 41.3275], region: "Balkans" },
+            { id: "807", name: "Macedonia Północna", capital: "Skopje", coords: [21.4254, 41.9973], region: "Balkans" },
+            { id: "196", name: "Cypr", capital: "Nikozja", coords: [33.3823, 35.1856], region: "South" },
+            { id: "643", name: "Rosja", capital: "Moskwa", coords: [37.6173, 55.7558], region: "East" }
+        ];
+
+        // Stan aplikacji
+        const state = {
+            totalRounds: 10,
+            queue: [],
+            currentIndex: 0,
+            score: 0,
+            streak: 0,
+            bestStreak: 0,
+            countryAnswered: false,
+            countryCorrect: false,
+            capitalAnswered: false,
+            history: [],
+            geoFeatures: new Map(),
+            svg: null,
+            gMap: null,
+            projection: null,
+            pathGenerator: null,
+            zoomBehavior: null,
+            width: 800,
+            height: 600
+        };
+
+        // Pomocnicza funkcja tasująca tablicę (Fisher-Yates)
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Inicjalizacja mapy D3 + TopoJSON
+        async function initMap() {
+            const container = document.getElementById('map-container');
+            state.width = container.clientWidth || 800;
+            state.height = container.clientHeight || 550;
+
+            state.svg = d3.select('#europe-map-svg')
+                .attr('viewBox', `0 0 ${state.width} ${state.height}`)
+                .attr('preserveAspectRatio', 'xMidYMid meet');
+
+            // Projekcja skoncentrowana na Europie
+            state.projection = d3.geoMercator()
+                .center([15, 54.5])
+                .scale(Math.min(state.width, state.height) * 0.92)
+                .translate([state.width / 2, state.height / 2]);
+
+            state.pathGenerator = d3.geoPath().projection(state.projection);
+
+            state.gMap = state.svg.append('g').attr('class', 'map-layer');
+
+            // Obsługa przybliżania i przesuwania
+            state.zoomBehavior = d3.zoom()
+                .scaleExtent([0.85, 9])
+                .on('zoom', (event) => {
+                    state.gMap.attr('transform', event.transform);
+                });
+
+            state.svg.call(state.zoomBehavior);
+
+            try {
+                // Pobieranie wektorowych granic państw świata (50m dla wyraźnych konturów mniejszych państw)
+                const worldData = await d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json');
+                const countries = topojson.feature(worldData, worldData.objects.countries).features;
+
+                const validIds = new Set(EUROPEAN_COUNTRIES.map(c => c.id));
+
+                // Filtrujemy obszar Europy i sąsiedztwa dla kontekstu geograficznego
+                const relevantFeatures = countries.filter(f => {
+                    const id = String(f.id).padStart(3, '0');
+                    if (validIds.has(id)) return true;
+                    const centroid = d3.geoCentroid(f);
+                    return centroid[0] > -30 && centroid[0] < 60 && centroid[1] > 28 && centroid[1] < 75;
+                });
+
+                // Rysowanie konturów państw
+                state.gMap.selectAll('path')
+                    .data(relevantFeatures)
+                    .enter()
+                    .append('path')
+                    .attr('d', state.pathGenerator)
+                    .attr('id', d => `country-${String(d.id).padStart(3, '0')}`)
+                    .attr('class', d => {
+                        const id = String(d.id).padStart(3, '0');
+                        if (validIds.has(id)) {
+                            state.geoFeatures.set(id, d);
+                            return 'country-path';
+                        }
+                        return 'country-context';
+                    });
+
+                // Warstwa na pinezkę stolicy
+                state.gMap.append('g').attr('id', 'capital-pin-layer');
+
+                // Filtrujemy bazę tylko do państw, które poprawnie załadowały się na mapie
+                const availableCountries = EUROPEAN_COUNTRIES.filter(c => state.geoFeatures.has(c.id));
+                if (availableCountries.length > 0) {
+                    EUROPEAN_COUNTRIES.length = 0;
+                    EUROPEAN_COUNTRIES.push(...availableCountries);
+                }
+
+                document.getElementById('map-loader').classList.add('hidden');
+                startQuiz(10);
+            } catch (err) {
+                console.error('Błąd ładowania mapy:', err);
+                document.getElementById('map-loader').innerHTML = `
+                    <div class="p-6 text-center max-w-sm">
+                        <p class="text-[#f3d982] font-bold mb-2">Nie udało się pobrać danych mapy</p>
+                        <p class="text-xs text-[#b6c7c1] mb-4">Sprawdź połączenie z internetem i odśwież stronę, aby załadować kontury Europy.</p>
+                        <button onclick="location.reload()" class="px-4 py-2 rounded-xl btn-gold text-sm">Odśwież stronę</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Rozpoczęcie nowej gry
+        function startQuiz(roundCount) {
+            const count = roundCount === 'all' ? EUROPEAN_COUNTRIES.length : Math.min(Number(roundCount), EUROPEAN_COUNTRIES.length);
+            state.totalRounds = count;
+            state.queue = shuffle(EUROPEAN_COUNTRIES).slice(0, count);
+            state.currentIndex = 0;
+            state.score = 0;
+            state.streak = 0;
+            state.bestStreak = 0;
+            state.history = [];
+
+            // Reset stylów wszystkich krajów na mapie
+            state.gMap.selectAll('.country-path')
+                .classed('country-target', false)
+                .classed('country-solved-correct', false)
+                .classed('country-solved-wrong', false);
+
+            clearCapitalPin();
+            resetMapZoom(false);
+
+            document.getElementById('quiz-summary-view').classList.add('hidden');
+            document.getElementById('quiz-summary-view').classList.remove('flex');
+            document.getElementById('quiz-active-view').classList.remove('hidden');
+
+            updateHUD();
+            loadRound();
+        }
+
+        // Ładowanie aktualnej rundy
+        function loadRound() {
+            const target = state.queue[state.currentIndex];
+            state.countryAnswered = false;
+            state.countryCorrect = false;
+            state.capitalAnswered = false;
+
+            // Aktualizacja HUD i paska postępu
+            updateHUD();
+            const progressPct = (state.currentIndex / state.totalRounds) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPct}%`;
+
+            // Reset kroków UI
+            setStepIndicator(1);
+            document.getElementById('stage-capital-box').classList.add('hidden');
+            document.getElementById('next-round-container').classList.add('hidden');
+            document.getElementById('country-feedback').classList.add('hidden');
+            document.getElementById('capital-feedback').classList.add('hidden');
+            document.getElementById('legend-capital').classList.add('hidden');
+            document.getElementById('legend-capital').classList.remove('flex');
+            document.getElementById('map-badge-text').textContent = 'Zlokalizuj podświetlone państwo';
+
+            clearCapitalPin();
+
+            // Podświetlenie kraju na mapie
+            state.gMap.selectAll('.country-path')
+                .classed('country-target', false)
+                .classed('country-solved-correct', false)
+                .classed('country-solved-wrong', false);
+
+            const targetPath = state.gMap.select(`#country-${target.id}`);
+            targetPath.classed('country-target', true).raise();
+            state.gMap.select('#capital-pin-layer').raise();
+
+            // Automatyczne delikatne przybliżenie na bardzo małe kraje (np. Luksemburg, Cypr, Słowenia)
+            const feature = state.geoFeatures.get(target.id);
+            if (feature) {
+                const area = state.pathGenerator.area(feature);
+                if (area < 180) {
+                    zoomToCountry(target.id, 3.2);
+                } else {
+                    resetMapZoom(true);
+                }
+            }
+
+            // Generowanie 4 opcji dla nazwy państwa (1 poprawna + 3 dystraktory)
+            const countryChoices = generateOptions(target, 'name');
+            const countryContainer = document.getElementById('country-options');
+            countryContainer.innerHTML = '';
+
+            countryChoices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full py-3 px-4 rounded-xl text-left font-semibold text-sm sm:text-base flex items-center justify-between cursor-pointer';
+                btn.innerHTML = `
+                    <span class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-[#0b2b22] border border-[#d4af37]/30 text-xs text-[#d4af37] flex items-center justify-center font-bold">${['A', 'B', 'C', 'D'][idx]}</span>
+                        <span>${choice}</span>
+                    </span>
+                `;
+                btn.addEventListener('click', () => handleCountrySelection(choice, btn));
+                countryContainer.appendChild(btn);
+            });
+        }
+
+        // Generowanie 4 opcji (preferuje kraje z podobnego regionu dla wyższego realizmu)
+        function generateOptions(targetItem, field) {
+            const sameRegion = EUROPEAN_COUNTRIES.filter(c => c.id !== targetItem.id && c.region === targetItem.region);
+            const otherRegions = EUROPEAN_COUNTRIES.filter(c => c.id !== targetItem.id && c.region !== targetItem.region);
+
+            const distractorsPool = [...shuffle(sameRegion), ...shuffle(otherRegions)];
+            const distractors = distractorsPool.slice(0, 3).map(c => c[field]);
+
+            return shuffle([targetItem[field], ...distractors]);
+        }
+
+        // Obsługa wyboru państwa (Etap 1)
+        function handleCountrySelection(selectedName, clickedBtn) {
+            if (state.countryAnswered) return;
+            state.countryAnswered = true;
+
+            const target = state.queue[state.currentIndex];
+            const isCorrect = selectedName === target.name;
+            state.countryCorrect = isCorrect;
+
+            if (isCorrect) {
+                state.score += 1;
+            }
+
+            // Stylizacja przycisków Etapu 1
+            const buttons = document.querySelectorAll('#country-options button');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                const label = btn.querySelector('span span:last-child').textContent;
+                if (label === target.name) {
+                    btn.classList.add('option-correct');
+                } else if (btn === clickedBtn && !isCorrect) {
+                    btn.classList.add('option-wrong');
+                } else {
+                    btn.classList.add('option-dimmed');
+                }
+            });
+
+            // Informacja zwrotna pod Etapem 1
+            const feedbackEl = document.getElementById('country-feedback');
+            feedbackEl.classList.remove('hidden', 'bg-emerald-950/80', 'border-emerald-500/40', 'text-emerald-200', 'bg-red-950/80', 'border-red-500/40', 'text-red-200');
+            if (isCorrect) {
+                feedbackEl.classList.add('bg-emerald-950/80', 'border-emerald-500/40', 'text-emerald-200');
+                feedbackEl.innerHTML = `✓ Znakomicie! To państwo to <strong>${target.name}</strong> (+1 pkt).`;
+            } else {
+                feedbackEl.classList.add('bg-red-950/80', 'border-red-500/40', 'text-red-200');
+                feedbackEl.innerHTML = `✕ Błędny wybór. Podświetlone państwo to <strong>${target.name}</strong>.`;
+            }
+
+            updateHUD();
+            unlockCapitalStage(target);
+        }
+
+        // Odblokowanie Etapu 2 (Wybór stolicy)
+        function unlockCapitalStage(target) {
+            setStepIndicator(2);
+            document.getElementById('map-badge-text').textContent = `Państwo: ${target.name} — wskaż stolicę`;
+
+            const capitalBox = document.getElementById('stage-capital-box');
+            capitalBox.classList.remove('hidden');
+
+            document.getElementById('capital-question-title').innerHTML = `
+                Jaka jest stolica państwa <span class="text-[#f3d982]">${target.name}</span>?
+            `;
+
+            const capitalChoices = generateOptions(target, 'capital');
+            const capitalContainer = document.getElementById('capital-options');
+            capitalContainer.innerHTML = '';
+
+            capitalChoices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full py-3 px-4 rounded-xl text-left font-semibold text-sm sm:text-base flex items-center justify-between cursor-pointer';
+                btn.innerHTML = `
+                    <span class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-[#0b2b22] border border-[#d4af37]/30 text-xs text-[#d4af37] flex items-center justify-center font-bold">${idx + 1}</span>
+                        <span>${choice}</span>
+                    </span>
+                `;
+                btn.addEventListener('click', () => handleCapitalSelection(choice, btn));
+                capitalContainer.appendChild(btn);
+            });
+
+            // Płynne przewinięcie na urządzeniach mobilnych
+            if (window.innerWidth < 1024) {
+                capitalBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Obsługa wyboru stolicy (Etap 2)
+        function handleCapitalSelection(selectedCapital, clickedBtn) {
+            if (state.capitalAnswered) return;
+            state.capitalAnswered = true;
+
+            const target = state.queue[state.currentIndex];
+            const isCorrect = selectedCapital === target.capital;
+
+            if (isCorrect) {
+                state.score += 1;
+            }
+
+            // Aktualizacja serii (wymaga trafienia obu etapów w rundzie)
+            if (state.countryCorrect && isCorrect) {
+                state.streak += 1;
+                if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+            } else {
+                state.streak = 0;
+            }
+
+            // Zapis historii rundy
+            state.history.push({
+                country: target.name,
+                capital: target.capital,
+                countryOk: state.countryCorrect,
+                capitalOk: isCorrect
+            });
+
+            // Stylizacja przycisków Etapu 2
+            const buttons = document.querySelectorAll('#capital-options button');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                const label = btn.querySelector('span span:last-child').textContent;
+                if (label === target.capital) {
+                    btn.classList.add('option-correct');
+                } else if (btn === clickedBtn && !isCorrect) {
+                    btn.classList.add('option-wrong');
+                } else {
+                    btn.classList.add('option-dimmed');
+                }
+            });
+
+            // Kolorowanie konturu państwa na mapie po zakończeniu rundy
+            const targetPath = state.gMap.select(`#country-${target.id}`);
+            targetPath.classed('country-target', false);
+            if (state.countryCorrect && isCorrect) {
+                targetPath.classed('country-solved-correct', true);
+            } else {
+                targetPath.classed('country-solved-wrong', true);
+            }
+
+            // Rysowanie pinezki stolicy na mapie
+            drawCapitalPin(target);
+
+            // Informacja zwrotna pod Etapem 2
+            const feedbackEl = document.getElementById('capital-feedback');
+            feedbackEl.classList.remove('hidden', 'bg-emerald-950/80', 'border-emerald-500/40', 'text-emerald-200', 'bg-red-950/80', 'border-red-500/40', 'text-red-200');
+            if (isCorrect) {
+                feedbackEl.classList.add('bg-emerald-950/80', 'border-emerald-500/40', 'text-emerald-200');
+                feedbackEl.innerHTML = `✓ Brawo! Stolicą (${target.name}) jest <strong>${target.capital}</strong> (+1 pkt).`;
+            } else {
+                feedbackEl.classList.add('bg-red-950/80', 'border-red-500/40', 'text-red-200');
+                feedbackEl.innerHTML = `✕ Niepoprawnie. Stolicą (${target.name}) jest <strong>${target.capital}</strong>.`;
+            }
+
+            // Aktualizacja paska postępu i przycisku dalej
+            const progressPct = ((state.currentIndex + 1) / state.totalRounds) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPct}%`;
+
+            const nextBtnContainer = document.getElementById('next-round-container');
+            nextBtnContainer.classList.remove('hidden');
+            document.getElementById('btn-next-text').textContent =
+                state.currentIndex + 1 >= state.totalRounds ? 'Zobacz podsumowanie' : 'Następne państwo';
+
+            updateHUD();
+        }
+
+        // Rysowanie punktu stolicy na mapie
+        function drawCapitalPin(countryObj) {
+            const pinLayer = state.gMap.select('#capital-pin-layer');
+            pinLayer.selectAll('*').remove();
+
+            const projected = state.projection(countryObj.coords);
+            if (!projected) return;
+
+            const [x, y] = projected;
+
+            // Pulsujący krąg
+            pinLayer.append('circle')
+                .attr('cx', x)
+                .attr('cy', y)
+                .attr('r', 6)
+                .attr('fill', 'none')
+                .attr('stroke', '#f3d982')
+                .attr('stroke-width', 1.8)
+                .attr('class', 'capital-marker-pulse');
+
+            // Punkt główny stolicy
+            pinLayer.append('circle')
+                .attr('cx', x)
+                .attr('cy', y)
+                .attr('r', 4)
+                .attr('fill', '#ffffff')
+                .attr('stroke', '#d4af37')
+                .attr('stroke-width', 2);
+
+            // Etykieta nazwy stolicy na mapie
+            const textGroup = pinLayer.append('g')
+                .attr('transform', `translate(${x + 8}, ${y + 4})`);
+
+            textGroup.append('text')
+                .text(countryObj.capital)
+                .attr('fill', '#071e18')
+                .attr('stroke', '#071e18')
+                .attr('stroke-width', 3.5)
+                .attr('font-size', '11px')
+                .attr('font-weight', '700');
+
+            textGroup.append('text')
+                .text(countryObj.capital)
+                .attr('fill', '#f3d982')
+                .attr('font-size', '11px')
+                .attr('font-weight', '700');
+
+            // Aktualizacja legendy
+            const legendCap = document.getElementById('legend-capital');
+            legendCap.classList.remove('hidden');
+            legendCap.classList.add('flex');
+            document.getElementById('legend-capital-name').textContent = `Stolica: ${countryObj.capital}`;
+        }
+
+        function clearCapitalPin() {
+            if (state.gMap) {
+                state.gMap.select('#capital-pin-layer').selectAll('*').remove();
+            }
+        }
+
+        // Przybliżenie kamery D3 na konkretny kraj
+        function zoomToCountry(countryId, customScale = null) {
+            const feature = state.geoFeatures.get(countryId);
+            if (!feature) return;
+
+            const bounds = state.pathGenerator.bounds(feature);
+            const dx = bounds[1][0] - bounds[0][0];
+            const dy = bounds[1][1] - bounds[0][1];
+            const x = (bounds[0][0] + bounds[1][0]) / 2;
+            const y = (bounds[0][1] + bounds[1][1]) / 2;
+
+            const scale = customScale || Math.max(1.5, Math.min(5.5, 0.45 / Math.max(dx / state.width, dy / state.height)));
+            const translate = [state.width / 2 - scale * x, state.height / 2 - scale * y];
+
+            state.svg.transition()
+                .duration(650)
+                .call(state.zoomBehavior.transform, d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale));
+        }
+
+        function resetMapZoom(animate = true) {
+            if (!state.svg || !state.zoomBehavior) return;
+            if (animate) {
+                state.svg.transition()
+                    .duration(600)
+                    .call(state.zoomBehavior.transform, d3.zoomIdentity);
+            } else {
+                state.svg.call(state.zoomBehavior.transform, d3.zoomIdentity);
+            }
+        }
+
+        // Zarządzanie wyglądem wskaźników Etapu 1 i 2
+        function setStepIndicator(step) {
+            const pill1 = document.getElementById('step-pill-1');
+            const pill2 = document.getElementById('step-pill-2');
+            const num2 = document.getElementById('step-num-2');
+
+            if (step === 1) {
+                pill1.className = 'flex-1 py-2 px-3 rounded-xl border border-[#d4af37] bg-[#d4af37]/15 flex items-center justify-center gap-2 transition-all';
+                pill2.className = 'flex-1 py-2 px-3 rounded-xl border border-[#d4af37]/25 bg-[#0b2b22]/60 flex items-center justify-center gap-2 opacity-60 transition-all';
+                num2.className = 'w-5 h-5 rounded-full bg-[#1a4f40] text-[#b6c7c1] text-xs font-bold flex items-center justify-center';
+            } else {
+                pill1.className = 'flex-1 py-2 px-3 rounded-xl border border-[#d4af37]/40 bg-[#0b2b22]/80 flex items-center justify-center gap-2 opacity-85 transition-all';
+                pill2.className = 'flex-1 py-2 px-3 rounded-xl border border-[#d4af37] bg-[#d4af37]/15 flex items-center justify-center gap-2 transition-all';
+                num2.className = 'w-5 h-5 rounded-full bg-[#d4af37] text-[#071e18] text-xs font-bold flex items-center justify-center';
+            }
+        }
+
+        // Aktualizacja paska wyników (HUD)
+        function updateHUD() {
+            const displayRound = Math.min(state.currentIndex + 1, state.totalRounds);
+            document.getElementById('hud-round').textContent = `${displayRound} / ${state.totalRounds}`;
+            document.getElementById('hud-score').textContent = state.score;
+            document.getElementById('hud-streak').textContent = state.streak;
+        }
+
+        // Wyświetlenie ekranu końcowego
+        function showSummary() {
+            document.getElementById('quiz-active-view').classList.add('hidden');
+            const summaryView = document.getElementById('quiz-summary-view');
+            summaryView.classList.remove('hidden');
+            summaryView.classList.add('flex');
+
+            const maxPoints = state.totalRounds * 2;
+            const percent = Math.round((state.score / maxPoints) * 100);
+
+            document.getElementById('summary-points').textContent = `${state.score} / ${maxPoints}`;
+            document.getElementById('summary-percent').textContent = `${percent}%`;
+            document.getElementById('summary-best-streak').textContent = state.bestStreak;
+
+            // Ranga końcowa
+            let rankText = 'Dobry początek odkrywania Europy!';
+            if (percent >= 90) rankText = 'Arcymistrz Kartografii Europejskiej!';
+            else if (percent >= 75) rankText = 'Znakomity znawca państw i stolic Europy!';
+            else if (percent >= 50) rankText = 'Solidna wiedza geograficzna!';
+            document.getElementById('summary-rank-title').textContent = rankText;
+
+            // Renderowanie historii odpowiedzi
+            const listEl = document.getElementById('summary-history-list');
+            listEl.innerHTML = '';
+            state.history.forEach((item, i) => {
+                const row = document.createElement('div');
+                row.className = 'px-3 py-2 rounded-xl bg-[#0b2b22] border border-[#d4af37]/20 flex items-center justify-between text-xs sm:text-sm';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="text-[#b6c7c1] font-mono">${i + 1}.</span>
+                        <span class="font-semibold text-[#f8f5ec] truncate">${item.country}</span>
+                        <span class="text-[#b6c7c1]">—</span>
+                        <span class="text-[#f3d982] truncate">${item.capital}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold ${item.countryOk ? 'bg-emerald-900/80 text-emerald-300' : 'bg-red-900/80 text-red-300'}" title="Państwo">
+                            Kraj ${item.countryOk ? '✓' : '✕'}
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold ${item.capitalOk ? 'bg-emerald-900/80 text-emerald-300' : 'bg-red-900/80 text-red-300'}" title="Stolica">
+                            Stolica ${item.capitalOk ? '✓' : '✕'}
+                        </span>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+
+            // Podświetlenie na mapie wszystkich odgadniętych państw na koniec gry
+            resetMapZoom(true);
+            clearCapitalPin();
+            document.getElementById('map-badge-text').textContent = 'Podsumowanie ekspedycji po Europie';
+        }
+
+        // Zdarzenia przycisków interfejsu
+        document.getElementById('btn-next-round').addEventListener('click', () => {
+            state.currentIndex += 1;
+            if (state.currentIndex >= state.totalRounds) {
+                showSummary();
+            } else {
+                loadRound();
+            }
+        });
+
+        document.getElementById('btn-zoom-target').addEventListener('click', () => {
+            const target = state.queue[state.currentIndex];
+            if (target) zoomToCountry(target.id);
+        });
+
+        document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+            resetMapZoom(true);
+        });
+
+        // Modal ustawień / nowej gry
+        const settingsModal = document.getElementById('settings-modal');
+        document.getElementById('btn-open-settings').addEventListener('click', () => {
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-modal').addEventListener('click', () => {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        });
+
+        document.querySelectorAll('.round-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const rounds = btn.getAttribute('data-rounds');
+                settingsModal.classList.add('hidden');
+                settingsModal.classList.remove('flex');
+                startQuiz(rounds);
+            });
+        });
+
+        document.getElementById('btn-restart-same').addEventListener('click', () => {
+            startQuiz(state.totalRounds);
+        });
+
+        // Responsywne dopasowanie viewBox przy zmianie rozmiaru okna
+        window.addEventListener('resize', () => {
+            const container = document.getElementById('map-container');
+            if (!container || !state.svg) return;
+            const newW = container.clientWidth;
+            const newH = container.clientHeight;
+            if (newW > 0 && newH > 0) {
+                state.width = newW;
+                state.height = newH;
+                state.svg.attr('viewBox', `0 0 ${newW} ${newH}`);
+            }
+        });
+
+        // Start aplikacji po załadowaniu DOM
+        window.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>
