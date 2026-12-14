@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Grzybowa Odyseja – Edukacyjna Gra Platformowa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* Reset i pełnoekranowy układ gry bez przewijania strony */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #091e16;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .glass-panel {
+      background: rgba(11, 33, 24, 0.9);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(110, 231, 183, 0.28);
+    }
+    .portal-modal-anim {
+      animation: popIn 0.26s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .touch-btn:active {
+      transform: scale(0.92);
+      background-color: rgba(16, 185, 129, 0.55);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- GŁÓWNY CANVAS GRY -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- GÓRNY PASEK HUD -->
+  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 glass-panel rounded-2xl px-3 py-2 text-white shadow-lg">
+
+      <!-- Forma grzyba + Życia -->
+      <div class="flex items-center gap-2.5 sm:gap-4">
+        <div class="flex items-center gap-2 bg-emerald-950/90 border border-emerald-500/35 px-3 py-1 rounded-xl">
+          <span id="hud-mushroom-icon" class="text-xl" aria-hidden="true">🍄</span>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold leading-none">Forma grzyba</div>
+            <div id="hud-mushroom-name" class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight">Smardz jadalny</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 text-sm sm:text-base" id="hud-lives" title="Życia">
+          ❤️❤️❤️❤️❤️
+        </div>
+      </div>
+
+      <!-- Skrócona legenda punktacji i mechanik -->
+      <div class="hidden xl:flex items-center gap-2 text-[11px] font-bold bg-black/35 px-3 py-1.5 rounded-xl border border-white/10">
+        <span class="text-indigo-300">Bakteria +10</span>
+        <span class="text-white/20">•</span>
+        <span class="text-teal-300">Protist +20</span>
+        <span class="text-white/20">•</span>
+        <span class="text-lime-300">Roślina +30</span>
+        <span class="text-white/20">•</span>
+        <span class="text-amber-300">Zwierzę +50</span>
+        <span class="text-white/20">•</span>
+        <span class="text-emerald-300">Strzał w wirusa +15</span>
+      </div>
+
+      <!-- Wynik i Licznik Portali -->
+      <div class="flex items-center gap-2 sm:gap-3 ml-auto sm:ml-0">
+        <div class="bg-amber-500/20 border border-amber-400/40 px-3 py-1 rounded-xl text-right">
+          <div class="text-[10px] uppercase tracking-wider text-amber-200 font-bold leading-none">Punkty</div>
+          <div id="hud-score" class="text-sm sm:text-base font-black text-amber-300 leading-tight">0</div>
+        </div>
+
+        <div class="bg-purple-500/25 border border-purple-400/40 px-3 py-1 rounded-xl text-right">
+          <div class="text-[10px] uppercase tracking-wider text-purple-200 font-bold leading-none">Portale</div>
+          <div class="text-sm sm:text-base font-black text-purple-200 leading-tight"><span id="hud-portals">0</span> / 30</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Pasek powiadomień w trakcie gry -->
+    <div id="toast-banner" class="hidden max-w-lg mx-auto mt-2 text-center px-4 py-1.5 rounded-full font-extrabold text-xs sm:text-sm shadow-lg transition-all">
+    </div>
+  </div>
+
+  <!-- PRZYCISKI DOTYKOWE / EKRANOWE -->
+  <div id="touch-controls" class="hidden fixed bottom-4 left-4 right-4 z-20 flex justify-between items-end pointer-events-none">
+    <div class="flex gap-2.5 pointer-events-auto">
+      <button id="btn-left" type="button" class="touch-btn w-13 h-13 sm:w-14 sm:h-14 rounded-2xl glass-panel text-white text-xl sm:text-2xl font-black flex items-center justify-center shadow-lg cursor-pointer" aria-label="Ruch w lewo">◀</button>
+      <button id="btn-right" type="button" class="touch-btn w-13 h-13 sm:w-14 sm:h-14 rounded-2xl glass-panel text-white text-xl sm:text-2xl font-black flex items-center justify-center shadow-lg cursor-pointer" aria-label="Ruch w prawo">▶</button>
+    </div>
+    <div class="flex gap-2.5 pointer-events-auto">
+      <button id="btn-shoot" type="button" class="touch-btn px-4 h-13 sm:h-14 rounded-2xl glass-panel text-emerald-300 text-sm sm:text-base font-black flex items-center justify-center gap-1.5 shadow-lg cursor-pointer" aria-label="Strzał zarodnikami">💥 Strzał</button>
+      <button id="btn-jump" type="button" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl glass-panel text-amber-300 text-xl sm:text-2xl font-black flex items-center justify-center shadow-lg cursor-pointer" aria-label="Skok i podwójny skok">▲</button>
+    </div>
+  </div>
+
+  <!-- EKRAN STARTOWY -->
+  <div id="start-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+    <div class="max-w-2xl w-full glass-panel rounded-3xl p-5 sm:p-8 text-white shadow-2xl my-auto">
+      <div class="text-center mb-4">
+        <div class="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/40 px-3.5 py-1 rounded-full text-emerald-300 text-xs font-extrabold uppercase tracking-wider mb-2">
+          Przyroda • Poziom szczegółowy / trudny • 30 Portali
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black text-amber-300 tracking-tight mb-2">
+          🍄 Grzybowa Odyseja
+        </h1>
+        <p class="text-emerald-100 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
+          Jako wędrujący grzyb (startujesz jako <strong>Smardz jadalny</strong>) przemierzaj leśne platformy, zbieraj organizmy z różnych grup (bakterie, protisty, rośliny zarodnikowe i nasienne, zwierzęta bezkręgowe i kręgowe), neutralizuj wirusy (np. <strong>HPV</strong>) strzałem zarodników i odpowiadaj na <strong>30 trudnych pytań w magicznych portalach</strong>, aby zmieniać formy grzybów!
+        </p>
+      </div>
+
+      <!-- Legenda królestw i wirusów -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4 text-center text-xs">
+        <div class="bg-indigo-950/75 border border-indigo-400/40 p-2 rounded-2xl">
+          <div class="text-lg mb-0.5">🦠</div>
+          <div class="font-extrabold text-indigo-300">Bakterie</div>
+          <div class="text-white/70 text-[10px]">np. paciorkowiec</div>
+          <div class="mt-1 font-black text-indigo-200">+10 pkt</div>
+        </div>
+        <div class="bg-teal-950/75 border border-teal-400/40 p-2 rounded-2xl">
+          <div class="text-lg mb-0.5">🧫</div>
+          <div class="font-extrabold text-teal-300">Protisty</div>
+          <div class="text-white/70 text-[10px]">np. pantofelek</div>
+          <div class="mt-1 font-black text-teal-200">+20 pkt</div>
+        </div>
+        <div class="bg-lime-950/75 border border-lime-400/40 p-2 rounded-2xl">
+          <div class="text-lg mb-0.5">🌿</div>
+          <div class="font-extrabold text-lime-300">Rośliny</div>
+          <div class="text-white/70 text-[10px]">zarodnik., nasienne</div>
+          <div class="mt-1 font-black text-lime-200">+30 pkt</div>
+        </div>
+        <div class="bg-amber-950/75 border border-amber-400/40 p-2 rounded-2xl">
+          <div class="text-lg mb-0.5">🦊</div>
+          <div class="font-extrabold text-amber-300">Zwierzęta</div>
+          <div class="text-white/70 text-[10px]">bezkręg., kręgowe</div>
+          <div class="mt-1 font-black text-amber-200">+50 pkt</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-rose-950/85 border border-rose-500/50 p-2 rounded-2xl">
+          <div class="text-lg mb-0.5">☣️</div>
+          <div class="font-extrabold text-rose-400">Wirus (HPV)</div>
+          <div class="text-white/70 text-[10px]">brak komórek</div>
+          <div class="mt-1 font-black text-emerald-300">Strzał: +15 pkt</div>
+        </div>
+      </div>
+
+      <!-- Sterowanie i opcje -->
+      <div class="bg-black/40 border border-white/10 rounded-2xl p-3.5 mb-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div><span class="font-extrabold text-emerald-300">Ruch i skok:</span> <span class="text-white/90">A/D lub ◀/▶ • Podwójny skok: W / ▲ / Spacja</span></div>
+          <div><span class="font-extrabold text-amber-300">Strzał w wirusa:</span> <span class="text-white/90">X / Z / F / Shift lub kliknięcie na planszy (+15 pkt)</span></div>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer bg-purple-900/50 border border-purple-400/40 px-3 py-1.5 rounded-xl shrink-0">
+          <input type="checkbox" id="fast-portals-toggle" class="w-4 h-4 accent-purple-500 rounded cursor-pointer">
+          <span class="font-bold text-purple-200">Portale co ~680 px</span>
+        </label>
+      </div>
+
+      <div class="flex justify-center">
+        <button id="start-game-btn" type="button" class="w-full sm:w-auto px-10 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 active:scale-95 text-slate-950 font-black text-lg rounded-2xl shadow-xl shadow-emerald-500/30 transition cursor-pointer">
+          Rozpocznij Wędrówkę 🚀
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OKNO DIALOGOWE MAGICZNEGO PORTALU (QUIZ) -->
+  <div id="portal-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div class="max-w-xl w-full bg-slate-900 border-2 border-purple-400/60 rounded-3xl p-5 sm:p-7 text-white shadow-2xl portal-modal-anim my-auto">
+
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="inline-flex items-center gap-1.5 bg-purple-500/25 border border-purple-400/40 text-purple-200 px-3 py-1 rounded-full text-xs font-extrabold">
+          🌀 Magiczny Portal #<span id="modal-portal-num">1</span> z 30
+        </span>
+        <span id="modal-category" class="text-xs font-bold text-emerald-300 bg-emerald-950/90 px-3 py-1 rounded-full border border-emerald-500/30">
+          Królestwa organizmów
+        </span>
+      </div>
+
+      <h2 id="modal-question" class="text-base sm:text-lg font-extrabold text-white mb-4 leading-snug">
+        Treść pytania...
+      </h2>
+
+      <div id="modal-options" class="space-y-2.5">
+        <!-- Przyciski odpowiedzi generowane dynamicznie -->
+      </div>
+
+      <div id="modal-feedback" class="hidden mt-4 p-3.5 rounded-2xl border text-xs sm:text-sm leading-relaxed">
+        <p id="modal-feedback-title" class="font-black mb-1"></p>
+        <p id="modal-feedback-text" class="text-slate-200"></p>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button id="modal-continue-btn" type="button" class="hidden w-full sm:w-auto px-6 py-3 bg-purple-500 hover:bg-purple-400 text-slate-950 font-black rounded-2xl shadow-lg transition cursor-pointer">
+          Przejdź przez portal ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EKRAN KOŃCOWY -->
+  <div id="end-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <div class="max-w-xl w-full glass-panel rounded-3xl p-6 sm:p-8 text-white text-center shadow-2xl portal-modal-anim my-auto">
+      <div id="end-emoji" class="text-6xl mb-3">🏆</div>
+      <h2 id="end-title" class="text-2xl sm:text-3xl font-black text-amber-300 mb-2">Wędrówka ukończona!</h2>
+      <p id="end-subtitle" class="text-emerald-100 text-sm sm:text-base mb-5">
+        Gratulacje! Przeszedłeś przez wszystkie magiczne portale w okolicy.
+      </p>
+
+      <div class="grid grid-cols-3 gap-3 mb-5">
+        <div class="bg-black/40 border border-white/10 p-3 rounded-2xl">
+          <div class="text-[11px] uppercase text-amber-200 font-bold">Wynik</div>
+          <div id="end-score" class="text-xl sm:text-2xl font-black text-amber-300">0</div>
+        </div>
+        <div class="bg-black/40 border border-white/10 p-3 rounded-2xl">
+          <div class="text-[11px] uppercase text-purple-200 font-bold">Portale</div>
+          <div id="end-portals" class="text-xl sm:text-2xl font-black text-purple-300">0 / 30</div>
+        </div>
+        <div class="bg-black/40 border border-white/10 p-3 rounded-2xl">
+          <div class="text-[11px] uppercase text-emerald-200 font-bold">Skuteczność</div>
+          <div id="end-accuracy" class="text-xl sm:text-2xl font-black text-emerald-300">0%</div>
+        </div>
+      </div>
+
+      <div class="bg-emerald-950/75 border border-emerald-500/30 rounded-2xl p-3.5 mb-6 text-left">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-2">Odblokowane formy grzybów:</div>
+        <div id="end-forms-list" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <button id="restart-game-btn" type="button" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-base sm:text-lg rounded-2xl shadow-lg transition cursor-pointer">
+        Zagraj ponownie 🔄
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BAZA 30 SZCZEGÓŁOWYCH PYTAŃ PRZYRODNICZYCH DO MAGICZNYCH PORTALI
+    // =========================================================================
+    const QUESTIONS_POOL = [
+      {
+        category: "Gatunek i systematyka",
+        question: "Który zestaw warunków musi być spełniony łącznie, aby daną grupę osobników uznać za jeden gatunek?",
+        options: [
+          "Podobna budowa, zdolność do rozmnażania i wydawania na świat płodnego potomstwa.",
+          "Zamieszkiwanie tego samego lasu lub jeziora oraz identyczna barwa ciała.",
+          "Przynależność do tego samego królestwa i brak zdolności aktywnego ruchu.",
+          "Występowanie wyłącznie na lądzie i wytwarzanie nasion w owocach."
+        ],
+        correct: 0,
+        explanation: "Gatunek tworzą organizmy o podobnej budowie, które mogą się krzyżować i wydawać na świat płodne potomstwo."
+      },
+      {
+        category: "Nazewnictwo gatunkowe",
+        question: "Z ilu członów składa się naukowa nazwa gatunkowa każdego z blisko 2 milionów opisanych gatunków?",
+        options: [
+          "Z jednego członu określającego królestwo.",
+          "Z dwóch członów (np. sosna zwyczajna, wiewiórka pospolita).",
+          "Z trzech członów: królestwa, gromady i gatunku.",
+          "Z czterech członów oznaczających środowisko życia."
+        ],
+        correct: 1,
+        explanation: "Każdy opisany gatunek ma unikalną dwuczłonową nazwę gatunkową, np. mniszek lekarski czy lis rudy."
+      },
+      {
+        category: "Królestwa organizmów",
+        question: "Jaka jest najwyższa grupa w klasyfikacji organizmów i na ile głównych królestw dzielą się organizmy?",
+        options: [
+          "Rodzaj – dzielimy je na 3 główne grupy.",
+          "Królestwo – dzielimy je na 5 królestw: bakterie, protisty, grzyby, rośliny i zwierzęta.",
+          "Gromada – dzielimy je na 4 królestwa.",
+          "Gatunek – dzielimy je na 6 królestw wraz z wirusami."
+        ],
+        correct: 1,
+        explanation: "Najwyższą grupą organizmów jest królestwo; wyróżniamy 5 królestw: bakterie, protisty, grzyby, rośliny oraz zwierzęta."
+      },
+      {
+        category: "Wirusy (HPV)",
+        question: "Dlaczego wirus brodawczaka ludzkiego (HPV) nie jest zaliczany do żadnego z pięciu królestw organizmów?",
+        options: [
+          "Ponieważ nie ma budowy komórkowej oraz nie wykazuje żadnych czynności życiowych.",
+          "Ponieważ jest zbyt duży, aby obserwować go pod mikroskopem.",
+          "Ponieważ potrafi samodzielnie przeprowadzać fotosyntezę i produkować tlen.",
+          "Ponieważ należy do grupy zwierząt bezkręgowych."
+        ],
+        correct: 0,
+        explanation: "Wirusy nie są organizmami, ponieważ nie mają budowy komórkowej i nie wykazują żadnych czynności życiowych."
+      },
+      {
+        category: "Bakterie",
+        question: "Które zdanie najtrafniej opisuje bakterie (np. paciorkowca kałowego)?",
+        options: [
+          "To najmniejsze i najprostsze organizmy na Ziemi; widać je tylko pod mikroskopem i żyją niemal wszędzie.",
+          "Żyją wyłącznie na dnie oceanów i posiadają twardy pancerz wapienny.",
+          "Są to wielokomórkowe organizmy lądowe wytwarzające zarodniki w szyszkach.",
+          "Należą do kręgowców i poruszają się za pomocą szkieletu wewnętrznego."
+        ],
+        correct: 0,
+        explanation: "Bakterie są najmniejsze i najprostsze – można je dostrzec jedynie pod mikroskopem i występują m.in. w glebie, wodzie, powietrzu, na przedmiotach oraz wewnątrz ciał innych organizmów."
+      },
+      {
+        category: "Protisty",
+        question: "Która charakterystyka najlepiej opisuje królestwo protistów (np. pantofelka ogoniastego)?",
+        options: [
+          "Są to wyłącznie organizmy lądowe, które nie poruszają się i rosną w ziemi.",
+          "Grupa bardzo różnorodnych organizmów – niektóre mają cechy zbliżone do zwierząt, a inne cechy roślin.",
+          "Wszystkie protisty mają kręgosłup i żyją wyłącznie na Antarktydzie.",
+          "Są to bezkomórkowe cząstki pozbawione czynności życiowych."
+        ],
+        correct: 1,
+        explanation: "Protisty to bardzo różnorodna grupa – obejmują organizmy o cechach zbliżonych do zwierząt oraz wykazujące cechy roślin, żyjące głównie w środowisku wodnym i wilgotnym."
+      },
+      {
+        category: "Grzyby",
+        question: "Dlaczego grzyby (np. smardz jadalny) były przez wieki mylone z roślinami, choć są odrębnym królestwem?",
+        options: [
+          "Ponieważ nie poruszają się i rosną w ziemi, lecz mają zupełnie inną budowę i sposób życia.",
+          "Ponieważ mają zielone liście i produkują tlen dla zwierząt.",
+          "Ponieważ wytwarzają nasiona zamknięte w mięsistych owocach.",
+          "Ponieważ wszystkie grzyby są mikroskopijnymi organizmami wodnymi."
+        ],
+        correct: 0,
+        explanation: "Grzyby nie przemieszczają się i rosną w ziemi, dlatego dawniej mylono je z roślinami; występują m.in. w lasach, miejscach wilgotnych oraz na psującej się żywności (np. pleśń)."
+      },
+      {
+        category: "Rośliny",
+        question: "Jaką kluczową rolę dla życia większości organizmów pełnią rośliny?",
+        options: [
+          "Produkują tlen niezbędny do życia większości organizmów.",
+          "Aktywnie polują na inne organizmy w wodzie i na lądzie.",
+          "Przekształcają zwierzęta bezkręgowe w kręgowe.",
+          "Występują wyłącznie w ciemnych głębinach oceanów bez światła."
+        ],
+        correct: 0,
+        explanation: "Rośliny są zazwyczaj zielone, nie przemieszczają się aktywnie, rosną na lądach oraz w wodach, gdzie dociera światło, i produkują tlen niezbędny do życia większości organizmów."
+      },
+      {
+        category: "Podział roślin",
+        question: "Na jakie dwie główne grupy dzielą się rośliny ze względu na sposób rozmnażania i cechy budowy?",
+        options: [
+          "Na rośliny zarodnikowe oraz rośliny nasienne.",
+          "Na rośliny wodne oraz rośliny bezkręgowe.",
+          "Na rośliny nagonasienne oraz mchy.",
+          "Na rośliny zielne oraz grzyby."
+        ],
+        correct: 0,
+        explanation: "Rośliny dzielą się na dwie główne grupy: rośliny zarodnikowe oraz rośliny nasienne."
+      },
+      {
+        category: "Rośliny zarodnikowe",
+        question: "Które cztery grupy roślin należą do roślin zarodnikowych?",
+        options: [
+          "Mchy, paprocie, skrzypy oraz widłaki.",
+          "Sosny, świerki, cisy oraz dęby.",
+          "Porzeczki, koniczyny, kniecie oraz mniszki.",
+          "Drzewa iglaste, drzewa liściaste, krzewy i trawy."
+        ],
+        correct: 0,
+        explanation: "Do roślin zarodnikowych należą: mchy (np. płonnik pospolity), paprocie (np. paprotka zwyczajna), skrzypy (np. skrzyp polny) i widłaki."
+      },
+      {
+        category: "Rośliny zarodnikowe",
+        question: "W jakich strukturach (widocznych np. na spodniej stronie liścia paproci) zebrane są zarodniki?",
+        options: [
+          "W zarodniach.",
+          "W szyszkach.",
+          "W mięsistych owocach.",
+          "W pancerzach."
+        ],
+        correct: 0,
+        explanation: "Rośliny zarodnikowe wytwarzają zarodniki do rozmnażania, a zarodniki są zebrane w zarodniach."
+      },
+      {
+        category: "Rośliny zarodnikowe",
+        question: "Który zestaw zawiera WYŁĄCZNIE gatunki roślin zarodnikowych z podręcznika?",
+        options: [
+          "Płonnik pospolity, paprotka zwyczajna, skrzyp polny.",
+          "Sosna zwyczajna, świerk pospolity, cis pospolity.",
+          "Dąb szypułkowy, porzeczka czarna, koniczyna łąkowa.",
+          "Knieć błotna, mniszek lekarski, cis pospolity."
+        ],
+        correct: 0,
+        explanation: "Płonnik pospolity (mech), paprotka zwyczajna i skrzyp polny to rośliny zarodnikowe."
+      },
+      {
+        category: "Rośliny nasienne",
+        question: "Jaka jest funkcja materiału zapasowego obecnego w wielu nasionach (np. u słonecznika)?",
+        options: [
+          "Korzysta z niego młoda roślina podczas kiełkowania.",
+          "Ułatwia nasionom wysypywanie się z szyszek na wiatr.",
+          "Zmienia owoc w twardy pancerz ochronny.",
+          "Zastępuje zarodnie na spodzie liści."
+        ],
+        correct: 0,
+        explanation: "Wiele nasion zawiera materiał zapasowy, z którego korzysta młoda roślina podczas kiełkowania."
+      },
+      {
+        category: "Rośliny nasienne",
+        question: "Na jakie dwie grupy dzielą się rośliny nasienne?",
+        options: [
+          "Na nagonasienne oraz okrytonasienne.",
+          "Na zarodnikowe oraz zarodniowe.",
+          "Na bezkręgowe oraz kręgowe.",
+          "Na wodne oraz bakteryjne."
+        ],
+        correct: 0,
+        explanation: "Rośliny nasienne dzielą się na nagonasienne oraz okrytonasienne."
+      },
+      {
+        category: "Rośliny nagonasienne",
+        question: "Jak zbudowane i ułożone są nasiona roślin nagonasiennych (np. sosny zwyczajnej, świerku pospolitego, cisu pospolitego)?",
+        options: [
+          "Są zebrane w szyszkach, z których łatwo się wysypują.",
+          "Są ukryte wewnątrz mięsistych i soczystych owoców.",
+          "Są zebrane w zarodniach na spodzie liścia.",
+          "Występują wyłącznie u roślin zielnych takich jak koniczyna."
+        ],
+        correct: 0,
+        explanation: "Nagonasienne (krzewy i drzewa iglaste) mają nasiona zebrane w szyszkach, z których łatwo się wysypują."
+      },
+      {
+        category: "Rośliny okrytonasienne",
+        question: "Gdzie znajdują się nasiona roślin okrytonasiennych i jakie mogą być ich owoce?",
+        options: [
+          "Nasiona są ukryte w owocach – mięsistych i soczystych lub suchych i twardych.",
+          "Nasiona leżą otwarcie w szyszkach drzew iglastych.",
+          "Nasiona znajdują się w zarodniach na liściach paproci.",
+          "Rośliny okrytonasienne nie wytwarzają nasion."
+        ],
+        correct: 0,
+        explanation: "Okrytonasienne mają nasiona ukryte w owocach (np. pomidor ma owoc mięsisty i soczysty), a należą do nich drzewa i krzewy liściaste oraz rośliny zielne."
+      },
+      {
+        category: "Rośliny okrytonasienne",
+        question: "Który zestaw zawiera WYŁĄCZNIE rośliny okrytonasienne?",
+        options: [
+          "Dąb szypułkowy, porzeczka czarna, koniczyna łąkowa.",
+          "Cis pospolity, świerk pospolity, sosna zwyczajna.",
+          "Skrzyp polny, płonnik pospolity, paprotka zwyczajna.",
+          "Sosna zwyczajna, dąb szypułkowy, skrzyp polny."
+        ],
+        correct: 0,
+        explanation: "Dąb szypułkowy (drzewo liściaste), porzeczka czarna (krzew) i koniczyna łąkowa (roślina zielna) to rośliny okrytonasienne."
+      },
+      {
+        category: "Zwierzęta – podział",
+        question: "Jaka cecha odróżnia zwierzęta kręgowe od zwierząt bezkręgowych?",
+        options: [
+          "Kręgowce mają kręgosłup będący częścią szkieletu wewnętrznego, a bezkręgowce nie mają kręgosłupa.",
+          "Bezkręgowce mają kręgosłup, a kręgowce posiadają wyłącznie twardy pancerz zewnętrzny.",
+          "Kręgowce nie potrafią się aktywnie poruszać, a bezkręgowce biegają.",
+          "Bezkręgowce żyją wyłącznie w głębinach oceanów."
+        ],
+        correct: 0,
+        explanation: "Zwierzęta kręgowe mają kręgosłup (część szkieletu wewnętrznego), natomiast bezkręgowce nie mają kręgosłupa."
+      },
+      {
+        category: "Zwierzęta bezkręgowe",
+        question: "Jaką strukturę ochronną posiada rak szlachetny?",
+        options: [
+          "Szkielet zewnętrzny w postaci twardego pancerza.",
+          "Szkielet wewnętrzny z kręgosłupem.",
+          "Zarodnie na odnóżach.",
+          "Szyszki na grzbiecie."
+        ],
+        correct: 0,
+        explanation: "Rak szlachetny (skorupiak) nie ma kręgosłupa, lecz posiada szkielet zewnętrzny w postaci twardego pancerza."
+      },
+      {
+        category: "Zwierzęta bezkręgowe",
+        question: "Które dopasowanie zwierzęcia bezkręgowego do grupy jest poprawne?",
+        options: [
+          "Tasiemiec uzbrojony – płazińce; owsik ludzki – nicienie.",
+          "Tasiemiec uzbrojony – nicienie; owsik ludzki – płazińce.",
+          "Krzyżak ogrodowy – owady; ślimak winniczek – skorupiaki.",
+          "Rak szlachetny – mięczaki; biedronka siedmiokropka – pajęczaki."
+        ],
+        correct: 0,
+        explanation: "Tasiemiec uzbrojony należy do płazińców, a owsik ludzki do nicieni; krzyżak to pajęczak, ślimak to mięczak, rak to skorupiak, a biedronka to owad."
+      },
+      {
+        category: "Zwierzęta bezkręgowe",
+        question: "Które z wymienionych bezkręgowców należą do owadów?",
+        options: [
+          "Biedronka siedmiokropka, pszczoła miodna, rusałka admirał.",
+          "Krzyżak ogrodowy, ślimak winniczek, rak szlachetny.",
+          "Pijawka lekarska, dżdżownica ziemna, stonoga murowa.",
+          "Tasiemiec uzbrojony, owsik ludzki, rozwielitka pchłowata."
+        ],
+        correct: 0,
+        explanation: "Biedronka siedmiokropka, pszczoła miodna oraz rusałka admirał (motyl) należą do owadów."
+      },
+      {
+        category: "Zwierzęta bezkręgowe",
+        question: "Który zestaw zawiera WYŁĄCZNIE zwierzęta bezkręgowe?",
+        options: [
+          "Pijawka lekarska, rozwielitka pchłowata, dżdżownica ziemna, stonoga murowa.",
+          "Okoń pospolity, ropucha szara, zaskroniec zwyczajny, żółw błotny.",
+          "Bocian czarny, dzięcioł duży, ryś euroazjatycki, wiewiórka pospolita.",
+          "Żmija zygzakowata, kuna leśna, ślimak winniczek, lis rudy."
+        ],
+        correct: 0,
+        explanation: "Pijawka lekarska, rozwielitka pchłowata, dżdżownica ziemna i stonoga murowa to zwierzęta bezkręgowe."
+      },
+      {
+        category: "Zwierzęta kręgowe",
+        question: "Jaką rolę w organizmie kuny leśnej odgrywa szkielet wewnętrzny?",
+        options: [
+          "Jest podporą dla mięśni i umożliwia wykonywanie złożonych ruchów (np. bieganie i wspinanie się).",
+          "Chroni organizm w postaci szyszek i owoców.",
+          "Służy do wytwarzania zarodników.",
+          "Powoduje, że kuna nie ma kręgosłupa."
+        ],
+        correct: 0,
+        explanation: "Szkielet wewnętrzny (z kręgosłupem) jest podporą dla mięśni i umożliwia wykonywanie złożonych ruchów, takich jak bieganie i wspinanie się."
+      },
+      {
+        category: "Zwierzęta kręgowe",
+        question: "Wymień pięć gromad (grup) należących do zwierząt kręgowych:",
+        options: [
+          "Ryby, płazy, gady, ptaki, ssaki.",
+          "Płazińce, nicienie, skorupiaki, owady, pajęczaki.",
+          "Bakterie, protisty, grzyby, rośliny, zwierzęta.",
+          "Mchy, paprocie, skrzypy, widłaki, nasienne."
+        ],
+        correct: 0,
+        explanation: "Do kręgowców należą: ryby, płazy, gady, ptaki oraz ssaki."
+      },
+      {
+        category: "Zwierzęta kręgowe",
+        question: "Które z wymienionych zwierząt kręgowych należą do gadów?",
+        options: [
+          "Żmija zygzakowata, zaskroniec zwyczajny, żółw błotny.",
+          "Ropucha szara, okoń pospolity, bocian czarny.",
+          "Dzięcioł duży, kuna leśna, ryś euroazjatycki.",
+          "Wiewiórka pospolita, lis rudy, okoń pospolity."
+        ],
+        correct: 0,
+        explanation: "Żmija zygzakowata, zaskroniec zwyczajny i żółw błotny to gady; okoń pospolity to ryba, a ropucha szara to płaz."
+      },
+      {
+        category: "Zwierzęta kręgowe",
+        question: "Które z podanych zwierząt kręgowych to ptaki, a które to ssaki?",
+        options: [
+          "Ptaki: dzięcioł duży, bocian czarny; ssaki: ryś euroazjatycki, wiewiórka pospolita.",
+          "Ptaki: ropucha szara, żmija zygzakowata; ssaki: okoń pospolity, żółw błotny.",
+          "Ptaki: kuna leśna, lis rudy; ssaki: bocian czarny, dzięcioł duży.",
+          "Wszystkie wymienione są bezkręgowcami."
+        ],
+        correct: 0,
+        explanation: "Dzięcioł duży i bocian czarny należą do ptaków, natomiast ryś euroazjatycki, wiewiórka pospolita, kuna leśna i lis rudy to ssaki."
+      },
+      {
+        category: "Różnorodność zwierząt",
+        question: "Który zestaw zawiera WYŁĄCZNIE zwierzęta kręgowe?",
+        options: [
+          "Okoń pospolity, ropucha szara, dzięcioł duży, ryś euroazjatycki.",
+          "Krzyżak ogrodowy, ślimak winniczek, ropucha szara, zaskroniec zwyczajny.",
+          "Pszczoła miodna, rusałka admirał, bocian czarny, wiewiórka pospolita.",
+          "Rak szlachetny, żmija zygzakowata, żółw błotny, pijawka lekarska."
+        ],
+        correct: 0,
+        explanation: "Okoń pospolity (ryba), ropucha szara (płaz), dzięcioł duży (ptak) i ryś euroazjatycki (ssak) to kręgowce."
+      },
+      {
+        category: "Środowiska życia",
+        question: "Gdzie występują zwierzęta jako królestwo?",
+        options: [
+          "Zamieszkują całą kulę ziemską – od mroźnej Antarktydy po gorące pustynie i głębiny oceanów.",
+          "Występują wyłącznie w wilgotnych lasach Europy.",
+          "Żyją tylko w kroplach rosy i na psującej się żywności.",
+          "Występują tylko tam, gdzie nie ma tlenu."
+        ],
+        correct: 0,
+        explanation: "Zwierzęta są niezwykle różnorodne i zamieszkują całą kulę ziemską – od mroźnej Antarktydy po gorące pustynie i głębiny oceanów."
+      },
+      {
+        category: "Obserwacje przyrodnicze",
+        question: "Dlaczego podczas spacerów w okolicy najłatwiej dostrzec rośliny, zwierzęta i grzyby spośród wszystkich organizmów?",
+        options: [
+          "Ponieważ wiele z nich ma rozmiary łatwe do zaobserwowania gołym okiem (bakterie widać tylko pod mikroskopem).",
+          "Ponieważ tylko rośliny i zwierzęta mają komórki.",
+          "Ponieważ grzyby i rośliny nie występują w przyrodzie ożywionej.",
+          "Ponieważ bakterie występują wyłącznie pod mikroskopem elektronowym w kosmosie."
+        ],
+        correct: 0,
+        explanation: "Podczas spacerów łatwo dostrzec rośliny, zwierzęta i grzyby, ponieważ wiele z nich ma rozmiary łatwe do zaobserwowania, podczas gdy bakterie widać wyłącznie pod mikroskopem."
+      },
+      {
+        category: "Porównanie grup",
+        question: "Które stwierdzenie poprawnie zestawia rośliny nasienne i zwierzęta kręgowe?",
+        options: [
+          "Rośliny nasienne wytwarzają nasiona (w szyszkach lub owocach), a zwierzęta kręgowe mają kręgosłup i szkielet wewnętrzny.",
+          "Rośliny nasienne mają kręgosłup, a zwierzęta kręgowe wytwarzają zarodniki w zarodniach.",
+          "Zarówno rośliny nasienne, jak i zwierzęta kręgowe nie mają budowy komórkowej.",
+          "Rośliny nasienne to wyłącznie organizmy bezkomórkowe."
+        ],
+        correct: 0,
+        explanation: "Rośliny nasienne rozmnażają się za pomocą nasion (nagonasienne – w szyszkach, okrytonasienne – w owocach), a zwierzęta kręgowe posiadają kręgosłup stanowiący część szkieletu wewnętrznego."
+      }
+    ];
+
+    // =========================================================================
+    // 2. FORMY GRZYBÓW (PRZEMIANY PO POPRAWNEJ ODPOWIEDZI W PORTALU)
+    // =========================================================================
+    const MUSHROOM_FORMS = [
+      { name: "Smardz jadalny", capColor: "#92400e", spotColor: "#451a03", stemColor: "#fef3c7", shape: "morel", icon: "🍄" },
+      { name: "Muchomor czerwony", capColor: "#dc2626", spotColor: "#ffffff", stemColor: "#f8fafc", shape: "round", icon: "🍄" },
+      { name: "Pieprznik jadalny (Kurka)", capColor: "#f59e0b", spotColor: "#d97706", stemColor: "#fcd34d", shape: "funnel", icon: "🌼" },
+      { name: "Borowik szlachetny", capColor: "#78350f", spotColor: "#92400e", stemColor: "#fef9c3", shape: "thick", icon: "🌰" },
+      { name: "Pieczarka łąkowa", capColor: "#f1f5f9", spotColor: "#cbd5e1", stemColor: "#e2e8f0", shape: "round", icon: "⚪" },
+      { name: "Koźlarz babka", capColor: "#a16207", spotColor: "#713f12", stemColor: "#e5e7eb", shape: "tall", icon: "🌲" },
+      { name: "Czubajka kania", capColor: "#d6d3d1", spotColor: "#78716c", stemColor: "#f5f5f4", shape: "umbrella", icon: "☂️" },
+      { name: "Gąska zielonka", capColor: "#65a30d", spotColor: "#4d7c0f", stemColor: "#ecfccb", shape: "round", icon: "🍃" },
+      { name: "Maślak zwyczajny", capColor: "#b45309", spotColor: "#fde047", stemColor: "#fef08a", shape: "round", icon: "✨" },
+      { name: "Lakownica lśniąca", capColor: "#991b1b", spotColor: "#fbbf24", stemColor: "#7f1d1d", shape: "shelf", icon: "🔥" },
+      { name: "Złoty Grzyb Mądrości", capColor: "#eab308", spotColor: "#ffffff", stemColor: "#fef08a", shape: "crown", icon: "👑" }
+    ];
+
+    // =========================================================================
+    // 3. INICJALIZACJA CANVASU I STANU GRY
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const game = {
+      state: 'START', // START, PLAYING, PORTAL_QUIZ, GAMEOVER, VICTORY
+      score: 0,
+      lives: 5,
+      maxLives: 5,
+      cameraX: 0,
+      groundY: 0,
+      portalsCleared: 0,
+      totalPortals: 30,
+      correctAnswers: 0,
+      answeredQuestions: 0,
+      currentFormIndex: 0,
+      unlockedForms: [MUSHROOM_FORMS[0].name],
+      fastPortals: false,
+      activePortal: null,
+      currentQuestionObj: null,
+      questionDeck: [],
+      toastTimeout: null,
+      time: 0
+    };
+
+    // Gracz z obsługą podwójnego skoku i strzelania zarodnikami
+    const player = {
+      x: 120,
+      y: 200,
+      w: 44,
+      h: 52,
+      vx: 0,
+      vy: 0,
+      speed: 5.5,
+      jumpPower: -13.4,
+      doubleJumpPower: -12.4,
+      grounded: false,
+      jumpsUsed: 0,
+      maxJumps: 2,
+      facing: 1,
+      shootCooldown: 0,
+      invulnTimer: 0,
+      squashX: 1,
+      squashY: 1
+    };
+
+    let platforms = [];
+    let collectibles = [];
+    let viruses = [];
+    let projectiles = [];
+    let portals = [];
+    let particles = [];
+    let floatingTexts = [];
+    let bgTrees = [];
+
+    const keys = {
+      left: false,
+      right: false,
+      jumpPressed: false,
+      shootPressed: false
+    };
+
+    function triggerJumpInput() {
+      if (game.state !== 'PLAYING') return;
+      if (player.jumpsUsed < player.maxJumps) {
+        const isDoubleJump = player.jumpsUsed === 1;
+        player.vy = isDoubleJump ? player.doubleJumpPower : player.jumpPower;
+        player.grounded = false;
+        player.jumpsUsed++;
+        player.squashX = isDoubleJump ? 0.75 : 0.82;
+        player.squashY = isDoubleJump ? 1.3 : 1.22;
+
+        if (isDoubleJump) {
+          // Chmura zarodników w powietrzu przy drugim skoku
+          spawnParticles(player.x + player.w / 2, player.y + player.h, '#fde047', 14);
+          spawnParticles(player.x + player.w / 2, player.y + player.h, '#d9f99d', 8);
+        } else {
+          spawnParticles(player.x + player.w / 2, player.y + player.h, '#a7f3d0', 7);
+        }
+      }
+    }
+
+    function triggerShootInput() {
+      if (game.state !== 'PLAYING') return;
+      if (player.shootCooldown > 0) return;
+
+      const form = MUSHROOM_FORMS[game.currentFormIndex];
+      const originX = player.x + player.w / 2 + player.facing * 24;
+      const originY = player.y + player.h * 0.42;
+
+      projectiles.push({
+        x: originX,
+        y: originY,
+        vx: player.facing * 10.5,
+        vy: 0,
+        r: 7,
+        color: form.spotColor === '#ffffff' ? '#fde047' : form.spotColor,
+        life: 95
+      });
+
+      player.shootCooldown = 14;
+      spawnParticles(originX, originY, '#fde047', 4);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (game.state === 'PLAYING') e.preventDefault();
+        if (!keys.jumpPressed) {
+          keys.jumpPressed = true;
+          triggerJumpInput();
+        }
+      }
+
+      if (e.code === 'KeyX' || e.code === 'KeyZ' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (game.state === 'PLAYING') e.preventDefault();
+        if (!keys.shootPressed) {
+          keys.shootPressed = true;
+          triggerShootInput();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jumpPressed = false;
+      if (e.code === 'KeyX' || e.code === 'KeyZ' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        keys.shootPressed = false;
+      }
+    });
+
+    // Strzał kliknięciem myszą na canvasie podczas gry
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && game.state === 'PLAYING') {
+        const rect = canvas.getBoundingClientRect();
+        const clickX = e.clientX - rect.left + game.cameraX;
+        player.facing = clickX >= player.x + player.w / 2 ? 1 : -1;
+        triggerShootInput();
+      }
+    });
+
+    // Przyciski dotykowe / ekranowe
+    const btnLeft = document.getElementById('btn-left');
+    const btnRight = document.getElementById('btn-right');
+    const btnJump = document.getElementById('btn-jump');
+    const btnShoot = document.getElementById('btn-shoot');
+
+    btnLeft.addEventListener('touchstart', (e) => { e.preventDefault(); keys.left = true; }, { passive: false });
+    btnLeft.addEventListener('touchend', (e) => { e.preventDefault(); keys.left = false; }, { passive: false });
+    btnLeft.addEventListener('mousedown', () => { keys.left = true; });
+    btnLeft.addEventListener('mouseup', () => { keys.left = false; });
+    btnLeft.addEventListener('mouseleave', () => { keys.left = false; });
+
+    btnRight.addEventListener('touchstart', (e) => { e.preventDefault(); keys.right = true; }, { passive: false });
+    btnRight.addEventListener('touchend', (e) => { e.preventDefault(); keys.right = false; }, { passive: false });
+    btnRight.addEventListener('mousedown', () => { keys.right = true; });
+    btnRight.addEventListener('mouseup', () => { keys.right = false; });
+    btnRight.addEventListener('mouseleave', () => { keys.right = false; });
+
+    btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); triggerJumpInput(); }, { passive: false });
+    btnJump.addEventListener('mousedown', (e) => { e.preventDefault(); triggerJumpInput(); });
+
+    btnShoot.addEventListener('touchstart', (e) => { e.preventDefault(); triggerShootInput(); }, { passive: false });
+    btnShoot.addEventListener('mousedown', (e) => { e.preventDefault(); triggerShootInput(); });
+
+    // =========================================================================
+    // 4. GENEROWANIE ŚWIATA (30 PORTALI + WYGODNE ODSTĘPY PLATFORM)
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateWorld() {
+      game.groundY = Math.max(420, height - 85);
+      platforms = [];
+      collectibles = [];
+      viruses = [];
+      projectiles = [];
+      portals = [];
+      particles = [];
+      floatingTexts = [];
+      bgTrees = [];
+
+      for (let i = 0; i < 200; i++) {
+        bgTrees.push({
+          x: i * 240 + Math.random() * 90,
+          w: 50 + Math.random() * 55,
+          h: 160 + Math.random() * 130,
+          layer: i % 2 === 0 ? 0.25 : 0.5,
+          type: i % 3 === 0 ? 'pine' : 'oak'
+        });
+      }
+
+      const segmentWidth = game.fastPortals ? 680 : 1080;
+      let cursorX = 0;
+
+      // Platforma startowa
+      platforms.push({ x: -100, y: game.groundY, w: 650, h: 120, type: 'ground' });
+      cursorX = 550;
+
+      // Bogaty katalog organizmów z podręcznika (różnie punktowany)
+      const kingdomCatalog = [
+        // Bakterie (+10 pkt)
+        { type: 'bacteria', name: 'Paciorkowiec kałowy', points: 10, color: '#818cf8' },
+        { type: 'bacteria', name: 'Bakteria glebowa', points: 10, color: '#6366f1' },
+        // Protisty (+20 pkt)
+        { type: 'protist', name: 'Pantofelek ogoniasty', points: 20, color: '#2dd4bf' },
+        { type: 'protist', name: 'Rozwielitka pchłowata', points: 20, color: '#14b8a6' },
+        // Rośliny: zarodnikowe, nagonasienne, okrytonasienne (+30 pkt)
+        { type: 'plant', name: 'Płonnik pospolity', points: 30, color: '#a3e635' },
+        { type: 'plant', name: 'Paprotka zwyczajna', points: 30, color: '#84cc16' },
+        { type: 'plant', name: 'Skrzyp polny', points: 30, color: '#4ade80' },
+        { type: 'plant', name: 'Sosna zwyczajna', points: 30, color: '#22c55e' },
+        { type: 'plant', name: 'Świerk pospolity', points: 30, color: '#16a34a' },
+        { type: 'plant', name: 'Cis pospolity', points: 30, color: '#84cc16' },
+        { type: 'plant', name: 'Dąb szypułkowy', points: 30, color: '#a3e635' },
+        { type: 'plant', name: 'Porzeczka czarna', points: 30, color: '#4ade80' },
+        { type: 'plant', name: 'Koniczyna łąkowa', points: 30, color: '#bef264' },
+        { type: 'plant', name: 'Knieć błotna', points: 30, color: '#fde047' },
+        // Zwierzęta: bezkręgowe i kręgowe (+50 pkt)
+        { type: 'animal', name: 'Rak szlachetny', points: 50, color: '#fbbf24' },
+        { type: 'animal', name: 'Biedronka siedmiokropka', points: 50, color: '#f97316' },
+        { type: 'animal', name: 'Krzyżak ogrodowy', points: 50, color: '#f59e0b' },
+        { type: 'animal', name: 'Ślimak winniczek', points: 50, color: '#eab308' },
+        { type: 'animal', name: 'Pszczoła miodna', points: 50, color: '#facc15' },
+        { type: 'animal', name: 'Rusałka admirał', points: 50, color: '#fb923c' },
+        { type: 'animal', name: 'Dżdżownica ziemna', points: 50, color: '#f59e0b' },
+        { type: 'animal', name: 'Stonoga murowa', points: 50, color: '#fbbf24' },
+        { type: 'animal', name: 'Okoń pospolity', points: 50, color: '#38bdf8' },
+        { type: 'animal', name: 'Ropucha szara', points: 50, color: '#fbbf24' },
+        { type: 'animal', name: 'Zaskroniec zwyczajny', points: 50, color: '#facc15' },
+        { type: 'animal', name: 'Żółw błotny', points: 50, color: '#f59e0b' },
+        { type: 'animal', name: 'Dzięcioł duży', points: 50, color: '#fb923c' },
+        { type: 'animal', name: 'Bocian czarny', points: 50, color: '#f8fafc' },
+        { type: 'animal', name: 'Kuna leśna', points: 50, color: '#d97706' },
+        { type: 'animal', name: 'Ryś euroazjatycki', points: 50, color: '#fbbf24' },
+        { type: 'animal', name: 'Wiewiórka pospolita', points: 50, color: '#f97316' }
+      ];
+
+      for (let pIdx = 0; pIdx < game.totalPortals; pIdx++) {
+        const portalX = (pIdx + 1) * segmentWidth;
+
+        while (cursorX < portalX - 230) {
+          // Wygodne, bezpieczne odstępy zawsze osiągalne pojedynczym lub podwójnym skokiem
+          const gap = 52 + Math.random() * 48;
+          cursorX += gap;
+          const platW = 165 + Math.random() * 135;
+          const isElevated = Math.random() > 0.34;
+          const platY = isElevated
+            ? game.groundY - (68 + Math.random() * 88)
+            : game.groundY;
+
+          const isMoving = isElevated && Math.random() > 0.78;
+
+          platforms.push({
+            x: cursorX,
+            y: platY,
+            baseX: cursorX,
+            w: platW,
+            h: isElevated ? 24 : 120,
+            type: isElevated ? 'wood' : 'ground',
+            moving: isMoving,
+            moveRange: isMoving ? 38 : 0,
+            moveSpeed: 0.02 + Math.random() * 0.012,
+            phase: Math.random() * Math.PI * 2
+          });
+
+          const itemCount = 1 + Math.floor(Math.random() * 2);
+          for (let k = 0; k < itemCount; k++) {
+            const itemInfo = kingdomCatalog[Math.floor(Math.random() * kingdomCatalog.length)];
+            collectibles.push({
+              x: cursorX + 36 + k * 68,
+              y: platY - 34,
+              baseY: platY - 34,
+              r: 16,
+              ...itemInfo,
+              collected: false,
+              bobPhase: Math.random() * Math.PI * 2
+            });
+          }
+
+          if (platW > 195 && Math.random() > 0.45 && cursorX < portalX - 310) {
+            viruses.push({
+              x: cursorX + platW * 0.5,
+              y: platY - 20,
+              minX: cursorX + 24,
+              maxX: cursorX + platW - 24,
+              vx: (Math.random() > 0.5 ? 1 : -1) * (1.0 + Math.min(1.2, pIdx * 0.03)),
+              r: 18,
+              angle: 0,
+              alive: true
+            });
+          }
+
+          cursorX += platW;
+        }
+
+        // Bezpieczna platforma pod portalem
+        const portalPlatX = portalX - 115;
+        platforms.push({
+          x: portalPlatX,
+          y: game.groundY,
+          w: 270,
+          h: 120,
+          type: 'portal_base'
+        });
+
+        portals.push({
+          id: pIdx + 1,
+          x: portalX,
+          y: game.groundY - 96,
+          w: 58,
+          h: 96,
+          cleared: false,
+          spin: 0
+        });
+
+        cursorX = portalPlatX + 270;
+      }
+    }
+
+    // =========================================================================
+    // 5. EFEKTY WIZUALNE I HUD
+    // =========================================================================
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 4.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          r: 3 + Math.random() * 4,
+          color,
+          life: 1.0,
+          decay: 0.02 + Math.random() * 0.02
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#fde047') {
+      floatingTexts.push({
+        x, y,
+        text,
+        color,
+        life: 1.0
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toast-banner');
+      banner.textContent = message;
+      banner.classList.remove('hidden', 'bg-rose-600', 'text-white', 'bg-amber-400', 'text-slate-950', 'bg-purple-600', 'bg-emerald-500');
+
+      if (type === 'danger') {
+        banner.classList.add('bg-rose-600', 'text-white');
+      } else if (type === 'transform') {
+        banner.classList.add('bg-amber-400', 'text-slate-950');
+      } else if (type === 'success') {
+        banner.classList.add('bg-emerald-500', 'text-slate-950');
+      } else {
+        banner.classList.add('bg-purple-600', 'text-white');
+      }
+
+      clearTimeout(game.toastTimeout);
+      game.toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    function updateHUD() {
+      const form = MUSHROOM_FORMS[game.currentFormIndex];
+      document.getElementById('hud-mushroom-icon').textContent = form.icon;
+      document.getElementById('hud-mushroom-name').textContent = form.name;
+      document.getElementById('hud-score').textContent = game.score;
+      document.getElementById('hud-portals').textContent = game.portalsCleared;
+
+      let hearts = '';
+      for (let i = 0; i < game.maxLives; i++) {
+        hearts += i < game.lives ? '❤️' : '🖤';
+      }
+      document.getElementById('hud-lives').textContent = hearts;
+    }
+
+    // =========================================================================
+    // 6. OBSŁUGA MAGICZNEGO PORTALU (QUIZ Z LOSOWANIEM PYTAŃ I TASOWANIEM A/B/C/D)
+    // =========================================================================
+    function openPortalQuiz(portal) {
+      game.state = 'PORTAL_QUIZ';
+      game.activePortal = portal;
+      keys.left = false;
+      keys.right = false;
+      keys.jumpPressed = false;
+      keys.shootPressed = false;
+
+      // Jeśli talia pytań się wyczerpała, uzupełnij i przetasuj ponownie
+      if (!game.questionDeck || game.questionDeck.length === 0) {
+        game.questionDeck = shuffleArray(QUESTIONS_POOL);
+      }
+
+      // Losowe pobranie pytania z przetasowanej puli (bez przywiązywania na stałe do ID portalu)
+      const randomDeckIdx = Math.floor(Math.random() * game.questionDeck.length);
+      const q = game.questionDeck.splice(randomDeckIdx, 1)[0];
+      game.currentQuestionObj = q;
+
+      // Tasowanie wariantów odpowiedzi (A, B, C, D) przy każdym otwarciu portalu
+      const mappedOptions = q.options.map((optText, idx) => ({
+        text: optText,
+        isCorrect: idx === q.correct
+      }));
+      const shuffledOptions = shuffleArray(mappedOptions);
+      const shuffledCorrectIdx = shuffledOptions.findIndex(opt => opt.isCorrect);
+
+      document.getElementById('modal-portal-num').textContent = portal.id;
+      document.getElementById('modal-category').textContent = q.category;
+      document.getElementById('modal-question').textContent = q.question;
+
+      const optionsDiv = document.getElementById('modal-options');
+      optionsDiv.innerHTML = '';
+
+      document.getElementById('modal-feedback').classList.add('hidden');
+      document.getElementById('modal-continue-btn').classList.add('hidden');
+
+      const letters = ['A', 'B', 'C', 'D'];
+      shuffledOptions.forEach((optObj, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left p-3.5 rounded-2xl border-2 border-slate-700 bg-slate-800/90 hover:border-purple-400 hover:bg-slate-800 transition flex items-center gap-3 cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-xl bg-slate-700 font-black text-xs flex items-center justify-center shrink-0 text-purple-300">
+            ${letters[idx]}
+          </span>
+          <span class="text-xs sm:text-sm font-bold text-slate-100">${optObj.text}</span>
+        `;
+        btn.addEventListener('click', () => handlePortalAnswer(idx, shuffledCorrectIdx));
+        optionsDiv.appendChild(btn);
+      });
+
+      document.getElementById('portal-modal').classList.remove('hidden');
+    }
+
+    function handlePortalAnswer(selectedIdx, correctIdx) {
+      const q = game.currentQuestionObj;
+      const isCorrect = selectedIdx === correctIdx;
+      const buttons = document.getElementById('modal-options').querySelectorAll('button');
+
+      game.answeredQuestions++;
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:border-purple-400', 'hover:bg-slate-800', 'cursor-pointer');
+        const badge = btn.querySelector('span:first-child');
+
+        if (idx === correctIdx) {
+          btn.classList.remove('border-slate-700', 'bg-slate-800/90');
+          btn.classList.add('border-emerald-400', 'bg-emerald-950/80');
+          badge.classList.remove('bg-slate-700', 'text-purple-300');
+          badge.classList.add('bg-emerald-500', 'text-slate-950');
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.remove('border-slate-700', 'bg-slate-800/90');
+          btn.classList.add('border-rose-500', 'bg-rose-950/80');
+          badge.classList.remove('bg-slate-700', 'text-purple-300');
+          badge.classList.add('bg-rose-500', 'text-white');
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      const feedbackDiv = document.getElementById('modal-feedback');
+      const feedbackTitle = document.getElementById('modal-feedback-title');
+      const feedbackText = document.getElementById('modal-feedback-text');
+
+      feedbackDiv.classList.remove('hidden', 'border-emerald-500/50', 'bg-emerald-950/60', 'border-rose-500/50', 'bg-rose-950/60');
+
+      if (isCorrect) {
+        game.correctAnswers++;
+        game.score += 100;
+        feedbackDiv.classList.add('border-emerald-500/50', 'bg-emerald-950/60');
+        feedbackTitle.textContent = '✅ Poprawna odpowiedź (+100 pkt) – zmieniasz formę grzyba!';
+        feedbackTitle.className = 'font-black mb-1 text-emerald-300';
+      } else {
+        game.score = Math.max(0, game.score - 20);
+        feedbackDiv.classList.add('border-rose-500/50', 'bg-rose-950/60');
+        feedbackTitle.textContent = '❌ Błędna odpowiedź (-20 pkt) – przechodzisz bez przemiany.';
+        feedbackTitle.className = 'font-black mb-1 text-rose-300';
+      }
+
+      feedbackText.textContent = q.explanation;
+      const continueBtn = document.getElementById('modal-continue-btn');
+      continueBtn.classList.remove('hidden');
+      continueBtn.dataset.evolve = isCorrect ? '1' : '0';
+      updateHUD();
+    }
+
+    document.getElementById('modal-continue-btn').addEventListener('click', (e) => {
+      const shouldEvolve = e.currentTarget.dataset.evolve === '1';
+      document.getElementById('portal-modal').classList.add('hidden');
+
+      if (game.activePortal) {
+        game.activePortal.cleared = true;
+        game.portalsCleared++;
+        player.x = game.activePortal.x + 48;
+      }
+
+      if (shouldEvolve) {
+        game.currentFormIndex = (game.currentFormIndex + 1) % MUSHROOM_FORMS.length;
+        const newForm = MUSHROOM_FORMS[game.currentFormIndex];
+        if (!game.unlockedForms.includes(newForm.name)) {
+          game.unlockedForms.push(newForm.name);
+        }
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#fbbf24', 30);
+        addFloatingText(player.x, player.y - 24, `Przemiana: ${newForm.name}!`, '#fde047');
+        showToast(`✨ Nowa forma: ${newForm.name}!`, 'transform');
+      } else {
+        spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#a855f7', 16);
+      }
+
+      updateHUD();
+
+      if (game.portalsCleared >= game.totalPortals) {
+        endGame(true);
+      } else {
+        game.state = 'PLAYING';
+      }
+    });
+
+    // =========================================================================
+    // 7. FIZYKA, POCISKI ZARODNIKOWE I LOGIKA GRY
+    // =========================================================================
+    function update() {
+      game.time++;
+      if (game.state !== 'PLAYING') return;
+
+      for (const plat of platforms) {
+        if (plat.moving) {
+          plat.phase += plat.moveSpeed;
+          plat.x = plat.baseX + Math.sin(plat.phase) * plat.moveRange;
+        }
+      }
+
+      if (keys.left) {
+        player.vx = -player.speed;
+        player.facing = -1;
+      } else if (keys.right) {
+        player.vx = player.speed;
+        player.facing = 1;
+      } else {
+        player.vx *= 0.78;
+        if (Math.abs(player.vx) < 0.15) player.vx = 0;
+      }
+
+      if (player.shootCooldown > 0) player.shootCooldown--;
+
+      // Grawitacja
+      player.vy += 0.58;
+      if (player.vy > 14.5) player.vy = 14.5;
+
+      player.x += player.vx;
+      if (player.x < 10) player.x = 10;
+
+      const prevBottom = player.y + player.h;
+      player.y += player.vy;
+      player.grounded = false;
+
+      for (const plat of platforms) {
+        if (
+          player.x + player.w - 6 > plat.x &&
+          player.x + 6 < plat.x + plat.w &&
+          prevBottom <= plat.y + 12 &&
+          player.y + player.h >= plat.y &&
+          player.vy >= 0
+        ) {
+          if (!player.grounded && player.vy > 4) {
+            player.squashX = 1.2;
+            player.squashY = 0.84;
+          }
+          player.y = plat.y - player.h;
+          player.vy = 0;
+          player.grounded = true;
+          player.jumpsUsed = 0;
+        }
+      }
+
+      player.squashX += (1 - player.squashX) * 0.18;
+      player.squashY += (1 - player.squashY) * 0.18;
+
+      if (player.invulnTimer > 0) player.invulnTimer--;
+
+      if (player.y > height + 80) {
+        damagePlayer('Upadek w leśną rozpadlinę! -1 życie');
+        const safePlat = platforms.find(p => p.x + p.w > player.x - 250 && p.x < player.x + 150) || platforms[0];
+        player.x = safePlat.x + 40;
+        player.y = safePlat.y - player.h - 20;
+        player.vx = 0;
+        player.vy = 0;
+        player.jumpsUsed = 0;
+      }
+
+      const targetCamX = player.x - width * 0.32;
+      game.cameraX += (Math.max(0, targetCamX) - game.cameraX) * 0.12;
+
+      // Aktualizacja pocisków zarodnikowych
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const proj = projectiles[i];
+        proj.x += proj.vx;
+        proj.y += proj.vy;
+        proj.life--;
+
+        let hitVirus = false;
+        for (const v of viruses) {
+          if (!v.alive) continue;
+          const dist = Math.hypot(proj.x - v.x, proj.y - v.y);
+          if (dist < proj.r + v.r + 4) {
+            v.alive = false;
+            hitVirus = true;
+            game.score += 15;
+            spawnParticles(v.x, v.y, '#fb7185', 18);
+            spawnParticles(v.x, v.y, '#fde047', 10);
+            addFloatingText(v.x, v.y - 12, '+15 Wirus zneutralizowany!', '#6ee7b7');
+            showToast('💥 Zneutralizowano wirusa (+15 pkt)!', 'success');
+            updateHUD();
+            break;
+          }
+        }
+
+        if (hitVirus || proj.life <= 0) {
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // Zbieranie organizmów
+      for (const item of collectibles) {
+        if (item.collected) continue;
+        item.bobPhase += 0.06;
+        item.y = item.baseY + Math.sin(item.bobPhase) * 5;
+
+        const dx = (player.x + player.w / 2) - item.x;
+        const dy = (player.y + player.h / 2) - item.y;
+        if (Math.hypot(dx, dy) < item.r + 24) {
+          item.collected = true;
+          game.score += item.points;
+          spawnParticles(item.x, item.y, item.color, 14);
+          addFloatingText(item.x, item.y - 10, `+${item.points} ${item.name.split(' ')[0]}`, item.color);
+          updateHUD();
+        }
+      }
+
+      // Wirusy (przeszkody)
+      for (const v of viruses) {
+        if (!v.alive) continue;
+        v.x += v.vx;
+        v.angle += 0.04;
+        if (v.x < v.minX || v.x > v.maxX) v.vx *= -1;
+
+        const dx = (player.x + player.w / 2) - v.x;
+        const dy = (player.y + player.h / 2) - v.y;
+        if (Math.hypot(dx, dy) < v.r + 20 && player.invulnTimer === 0) {
+          player.vy = -8;
+          player.vx = dx >= 0 ? 5 : -5;
+          damagePlayer('☣️ Wirusy nie są organizmami! (-1 życie)');
+        }
+      }
+
+      // Magiczne portale
+      for (const portal of portals) {
+        portal.spin += 0.05;
+        if (portal.cleared) continue;
+
+        if (
+          player.x + player.w > portal.x - portal.w / 2 &&
+          player.x < portal.x + portal.w / 2 &&
+          player.y + player.h > portal.y &&
+          player.y < portal.y + portal.h
+        ) {
+          openPortalQuiz(portal);
+          break;
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.life -= p.decay;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 1.1;
+        ft.life -= 0.018;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    function damagePlayer(msg) {
+      game.lives--;
+      player.invulnTimer = 85;
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#f43f5e', 20);
+      showToast(msg, 'danger');
+      updateHUD();
+
+      if (game.lives <= 0) {
+        endGame(false);
+      }
+    }
+
+    function endGame(isVictory) {
+      game.state = isVictory ? 'VICTORY' : 'GAMEOVER';
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('touch-controls').classList.add('hidden');
+      document.getElementById('end-overlay').classList.remove('hidden');
+
+      document.getElementById('end-emoji').textContent = isVictory ? '🏆' : '🍄';
+      document.getElementById('end-title').textContent = isVictory
+        ? 'Gratulacje! Wszystkie 30 portali ukończone!'
+        : 'Koniec wędrówki! Wirusy osłabiły grzybnię.';
+      document.getElementById('end-subtitle').textContent = isVictory
+        ? 'Udowodniłeś doskonałą znajomość królestw organizmów z Twojej okolicy!'
+        : 'Pamiętaj: wirusy nie mają budowy komórkowej ani czynności życiowych, więc nie są organizmami.';
+
+      document.getElementById('end-score').textContent = game.score;
+      document.getElementById('end-portals').textContent = `${game.portalsCleared} / ${game.totalPortals}`;
+      const acc = game.answeredQuestions > 0
+        ? Math.round((game.correctAnswers / game.answeredQuestions) * 100)
+        : 0;
+      document.getElementById('end-accuracy').textContent = `${acc}%`;
+
+      const formsContainer = document.getElementById('end-forms-list');
+      formsContainer.innerHTML = '';
+      game.unlockedForms.forEach(formName => {
+        const badge = document.createElement('span');
+        badge.className = 'bg-emerald-800/80 border border-emerald-400/40 text-emerald-100 px-2.5 py-1 rounded-full font-bold';
+        badge.textContent = `🍄 ${formName}`;
+        formsContainer.appendChild(badge);
+      });
+    }
+
+    // =========================================================================
+    // 8. RYSOWANIE SCENY NA CANVASIE
+    // =========================================================================
+    function drawBackground() {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+      skyGrad.addColorStop(0, '#091e16');
+      skyGrad.addColorStop(0.55, '#133a2a');
+      skyGrad.addColorStop(1, '#1e4d38');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.04)';
+      for (let i = 0; i < 5; i++) {
+        const rayX = ((i * 380 - game.cameraX * 0.1) % (width + 400)) - 100;
+        ctx.beginPath();
+        ctx.moveTo(rayX, 0);
+        ctx.lineTo(rayX + 130, 0);
+        ctx.lineTo(rayX + 320, height);
+        ctx.lineTo(rayX + 110, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      for (const tree of bgTrees) {
+        const screenX = tree.x - game.cameraX * tree.layer;
+        if (screenX < -150 || screenX > width + 150) continue;
+
+        ctx.fillStyle = tree.layer < 0.3 ? 'rgba(10, 31, 22, 0.75)' : 'rgba(16, 48, 34, 0.85)';
+        const baseY = game.groundY;
+
+        ctx.fillRect(screenX - tree.w * 0.12, baseY - tree.h * 0.5, tree.w * 0.24, tree.h * 0.5);
+
+        if (tree.type === 'pine') {
+          for (let tier = 0; tier < 3; tier++) {
+            ctx.beginPath();
+            const tierY = baseY - tree.h * (0.35 + tier * 0.22);
+            const tierW = tree.w * (1 - tier * 0.2);
+            ctx.moveTo(screenX, tierY - tree.h * 0.28);
+            ctx.lineTo(screenX - tierW * 0.5, tierY);
+            ctx.lineTo(screenX + tierW * 0.5, tierY);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          ctx.beginPath();
+          ctx.arc(screenX, baseY - tree.h * 0.65, tree.w * 0.55, 0, Math.PI * 2);
+          ctx.arc(screenX - tree.w * 0.3, baseY - tree.h * 0.55, tree.w * 0.4, 0, Math.PI * 2);
+          ctx.arc(screenX + tree.w * 0.3, baseY - tree.h * 0.55, tree.w * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawPlatforms() {
+      for (const plat of platforms) {
+        const sx = plat.x - game.cameraX;
+        if (sx + plat.w < -50 || sx > width + 50) continue;
+
+        if (plat.type === 'ground' || plat.type === 'portal_base') {
+          ctx.fillStyle = '#3f2312';
+          ctx.fillRect(sx, plat.y, plat.w, plat.h);
+
+          ctx.fillStyle = plat.type === 'portal_base' ? '#10b981' : '#4d7c0f';
+          ctx.fillRect(sx, plat.y, plat.w, 12);
+
+          ctx.fillStyle = '#84cc16';
+          for (let gx = sx + 8; gx < sx + plat.w - 8; gx += 18) {
+            ctx.beginPath();
+            ctx.moveTo(gx, plat.y);
+            ctx.lineTo(gx + 4, plat.y - 6);
+            ctx.lineTo(gx + 8, plat.y);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.roundRect(sx, plat.y, plat.w, plat.h, 10);
+          ctx.fill();
+
+          ctx.fillStyle = '#65a30d';
+          ctx.beginPath();
+          ctx.roundRect(sx + 4, plat.y, plat.w - 8, 6, 4);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawCollectibles() {
+      for (const item of collectibles) {
+        if (item.collected) continue;
+        const sx = item.x - game.cameraX;
+        if (sx < -40 || sx > width + 40) continue;
+
+        ctx.save();
+        ctx.translate(sx, item.y);
+
+        ctx.fillStyle = item.color + '33';
+        ctx.beginPath();
+        ctx.arc(0, 0, item.r + 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (item.type === 'bacteria') {
+          ctx.fillStyle = '#818cf8';
+          for (let b = -1; b <= 1; b++) {
+            ctx.beginPath();
+            ctx.arc(b * 7, Math.sin(b + game.time * 0.1) * 2, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (item.type === 'protist') {
+          ctx.fillStyle = '#2dd4bf';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 13, 7, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#99f6e4';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else if (item.type === 'plant') {
+          ctx.fillStyle = '#84cc16';
+          ctx.beginPath();
+          ctx.arc(0, 2, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(0, -2, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (item.type === 'animal') {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-9, -6); ctx.lineTo(-5, -15); ctx.lineTo(-1, -8);
+          ctx.moveTo(9, -6); ctx.lineTo(5, -15); ctx.lineTo(1, -8);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 10px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${item.points}`, 0, -item.r - 6);
+
+        ctx.restore();
+      }
+    }
+
+    function drawViruses() {
+      for (const v of viruses) {
+        if (!v.alive) continue;
+        const sx = v.x - game.cameraX;
+        if (sx < -50 || sx > width + 50) continue;
+
+        ctx.save();
+        ctx.translate(sx, v.y);
+        ctx.rotate(v.angle);
+
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (v.r - 3), Math.sin(a) * (v.r - 3));
+          ctx.lineTo(Math.cos(a) * (v.r + 6), Math.sin(a) * (v.r + 6));
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(0, 0, v.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fda4af';
+        ctx.beginPath();
+        ctx.arc(-5, -5, 4, 0, Math.PI * 2);
+        ctx.arc(5, 4, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        ctx.fillStyle = '#fda4af';
+        ctx.font = '800 10px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('WIRUS', sx, v.y - v.r - 9);
+      }
+    }
+
+    function drawProjectiles() {
+      for (const proj of projectiles) {
+        const sx = proj.x - game.cameraX;
+        if (sx < -30 || sx > width + 30) continue;
+
+        ctx.save();
+        ctx.fillStyle = proj.color;
+        ctx.shadowColor = proj.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(sx, proj.y, proj.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx - proj.r * 0.25, proj.y - proj.r * 0.25, proj.r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPortals() {
+      for (const portal of portals) {
+        const sx = portal.x - game.cameraX;
+        if (sx < -80 || sx > width + 80) continue;
+
+        ctx.save();
+        ctx.translate(sx, portal.y + portal.h / 2);
+
+        const primaryColor = portal.cleared ? '#10b981' : '#a855f7';
+        const secondaryColor = portal.cleared ? '#6ee7b7' : '#e879f9';
+
+        const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 56);
+        glow.addColorStop(0, secondaryColor + 'aa');
+        glow.addColorStop(0.6, primaryColor + '55');
+        glow.addColorStop(1, 'transparent');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 46, 62, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = secondaryColor;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 26, 44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.rotate(portal.spin);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 1.4);
+        ctx.stroke();
+
+        ctx.restore();
+
+        ctx.fillStyle = portal.cleared ? '#6ee7b7' : '#f3e8ff';
+        ctx.font = '900 12px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(portal.cleared ? `✓ Portal #${portal.id}` : `Portal #${portal.id}`, sx, portal.y - 12);
+      }
+    }
+
+    function drawPlayer() {
+      if (player.invulnTimer > 0 && Math.floor(player.invulnTimer / 5) % 2 === 0) return;
+
+      const form = MUSHROOM_FORMS[game.currentFormIndex];
+      const sx = player.x - game.cameraX + player.w / 2;
+      const sy = player.y + player.h;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(player.squashX, player.squashY);
+
+      ctx.fillStyle = form.stemColor;
+      ctx.beginPath();
+      ctx.roundRect(-11, -28, 22, 28, [6, 6, 10, 10]);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = form.capColor;
+      ctx.beginPath();
+      if (form.shape === 'morel') {
+        ctx.ellipse(0, -36, 17, 20, 0, 0, Math.PI * 2);
+      } else if (form.shape === 'funnel') {
+        ctx.moveTo(-22, -42);
+        ctx.quadraticCurveTo(0, -32, 22, -42);
+        ctx.lineTo(12, -25);
+        ctx.lineTo(-12, -25);
+        ctx.closePath();
+      } else if (form.shape === 'umbrella') {
+        ctx.ellipse(0, -34, 26, 10, 0, Math.PI, 0);
+        ctx.closePath();
+      } else {
+        ctx.arc(0, -26, 22, Math.PI, 0);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = form.spotColor;
+      ctx.beginPath();
+      ctx.arc(-8, -36, 3.2, 0, Math.PI * 2);
+      ctx.arc(7, -38, 3.5, 0, Math.PI * 2);
+      ctx.arc(0, -43, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (form.shape === 'crown') {
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-10, -48);
+        ctx.lineTo(-6, -57);
+        ctx.lineTo(0, -50);
+        ctx.lineTo(6, -57);
+        ctx.lineTo(10, -48);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const eyeOffset = player.facing * 3;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-4 + eyeOffset, -15, 2.3, 0, Math.PI * 2);
+      ctx.arc(4 + eyeOffset, -15, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(eyeOffset, -12, 3.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath();
+      ctx.roundRect(sx - 68, player.y - 24, 136, 17, 8);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 10px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(form.name, sx, player.y - 12);
+    }
+
+    function drawParticlesAndTexts() {
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x - game.cameraX, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const ft of floatingTexts) {
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.fillStyle = ft.color;
+        ctx.font = '900 13px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x - game.cameraX, ft.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function gameLoop() {
+      update();
+
+      ctx.clearRect(0, 0, width, height);
+      drawBackground();
+      drawPlatforms();
+      drawPortals();
+      drawCollectibles();
+      drawViruses();
+      drawProjectiles();
+      drawPlayer();
+      drawParticlesAndTexts();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 9. INICJALIZACJA I START GRY
+    // =========================================================================
+    function startNewGame() {
+      game.fastPortals = document.getElementById('fast-portals-toggle').checked;
+      game.score = 0;
+      game.lives = 5;
+      game.cameraX = 0;
+      game.portalsCleared = 0;
+      game.correctAnswers = 0;
+      game.answeredQuestions = 0;
+      game.currentFormIndex = 0;
+      game.unlockedForms = [MUSHROOM_FORMS[0].name];
+      game.questionDeck = shuffleArray(QUESTIONS_POOL);
+
+      generateWorld();
+
+      player.x = 120;
+      player.y = game.groundY - player.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.jumpsUsed = 0;
+      player.shootCooldown = 0;
+      player.invulnTimer = 0;
+
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('end-overlay').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('touch-controls').classList.remove('hidden');
+
+      updateHUD();
+      game.state = 'PLAYING';
+      showToast('Zbieraj organizmy, strzelaj w wirusy i przechodź przez portale!', 'info');
+    }
+
+    document.getElementById('start-game-btn').addEventListener('click', startNewGame);
+    document.getElementById('restart-game-btn').addEventListener('click', startNewGame);
+
+    window.onload = function () {
+      game.groundY = Math.max(420, height - 85);
+      generateWorld();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
