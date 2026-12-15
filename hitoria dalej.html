@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Krainy Historyczne Polski — Sprawdzian Wiedzy</title>
+  <style>
+    :root {
+      --bg-deep: #051d15;
+      --bg-bottle: #0a3628;
+      --bg-card: #12523e;
+      --gold-primary: #d4af37;
+      --gold-bright: #f5d76e;
+      --cream: #faf8f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #12523e 0%, #0a3628 45%, #051d15 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* TOP HUD */
+    header {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 14px 6px;
+      z-index: 20;
+    }
+
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(10, 54, 40, 0.96);
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f5d76e, #b8860b);
+      color: #051d15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #f5d76e;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: rgba(209, 250, 229, 0.8);
+    }
+
+    .mode-switch {
+      display: flex;
+      background: #051d15;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: #d1fae5;
+      transition: 0.15s;
+    }
+
+    .mode-btn.active {
+      background: #d4af37;
+      color: #051d15;
+      font-weight: 800;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 12px;
+      background: #051d15;
+      border: 1px solid rgba(212, 175, 55, 0.6);
+    }
+
+    .stat-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #d4af37;
+      display: block;
+    }
+
+    .sound-btn {
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: #12523e;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      color: #f5d76e;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 12px;
+      background: #051d15;
+      border-radius: 999px;
+      padding: 2px;
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d4af37, #f5d76e, #fff5c0);
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #f5d76e;
+      min-width: 84px;
+      text-align: right;
+    }
+
+    /* MAIN */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 6px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .prompt-card {
+      width: 100%;
+      max-width: 760px;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #0a3628, #12523e, #0a3628);
+      border: 2px solid #d4af37;
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+
+    .prompt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .prompt-info {
+      flex: 1;
+      text-align: center;
+    }
+
+    .prompt-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+      color: #f5d76e;
+    }
+
+    .prompt-target {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    .skip-btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: #051d15;
+      border: 1.5px solid #d4af37;
+      color: #f5d76e;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .skip-btn:hover {
+      background: #17664e;
+    }
+
+    .skip-btn:active {
+      transform: scale(0.96);
+    }
+
+    .feedback-banner {
+      margin-top: 8px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .feedback-ok {
+      background: #022c22;
+      color: #a7f3d0;
+      border: 1px solid #34d399;
+    }
+
+    .feedback-bad {
+      background: #450a0a;
+      color: #fecaca;
+      border: 1px solid #f87171;
+    }
+
+    .feedback-skip {
+      background: #1e293b;
+      color: #fde68a;
+      border: 1px solid #d4af37;
+    }
+
+    /* MAP BOX */
+    .map-box {
+      position: relative;
+      width: 100%;
+      max-width: 980px;
+      background: #ffffff;
+      border: 2px solid #000000;
+      border-radius: 22px;
+      padding: 10px;
+      box-shadow: 0 14px 45px rgba(0,0,0,0.7);
+    }
+
+    .map-controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .map-ctrl-btn {
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #000000;
+      font-size: 11px;
+      font-weight: 800;
+      color: #000000;
+      cursor: pointer;
+    }
+
+    .map-ctrl-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .map-legend {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 10;
+      display: flex;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #000000;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border: 1px solid #000000;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .svg-wrapper {
+      width: 100%;
+      height: 62vh;
+      min-height: 360px;
+      max-height: 640px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg#poland-map {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* White map + Black outlines */
+    .region-shape {
+      fill: #ffffff;
+      stroke: #000000;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      cursor: pointer;
+      transition: fill 0.15s ease, stroke-width 0.15s ease;
+    }
+
+    .region-shape:hover {
+      fill: #e2e8f0;
+      stroke-width: 2.6;
+    }
+
+    .region-shape.answered-ok {
+      fill: #dcfce7 !important;
+      stroke: #000000 !important;
+      stroke-width: 2;
+    }
+
+    .region-shape.answered-bad {
+      fill: #fee2e2 !important;
+      stroke: #000000 !important;
+      stroke-width: 2;
+    }
+
+    .region-shape.correct-flash {
+      fill: #4ade80 !important;
+      stroke: #000000 !important;
+      stroke-width: 3;
+    }
+
+    .region-shape.wrong-flash {
+      fill: #f87171 !important;
+      stroke: #000000 !important;
+      stroke-width: 3;
+    }
+
+    /* Mascot Pop-up */
+    .mascot-box {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      cursor: pointer;
+      max-width: 92vw;
+    }
+
+    .mascot-bubble {
+      background: #faf8f2;
+      color: #051d15;
+      border: 3px solid #000000;
+      border-radius: 20px;
+      border-bottom-right-radius: 0;
+      padding: 12px 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      margin-bottom: 28px;
+    }
+
+    .mascot-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #0a3628;
+      color: #f5d76e;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .mascot-shout {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0a3628;
+    }
+
+    .mascot-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #065f46;
+      margin-top: 2px;
+    }
+
+    .mascot-avatar {
+      width: 135px;
+      height: 135px;
+      flex-shrink: 0;
+    }
+
+    /* Final Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(180deg, #12523e, #051d15);
+      border: 2px solid #f5d76e;
+      border-radius: 24px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(212, 175, 55, 0.45);
+    }
+
+    .modal-emoji {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f5d76e, #b8860b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #f5d76e;
+    }
+
+    .percent-box {
+      margin: 16px 0;
+      background: rgba(5, 29, 21, 0.9);
+      border: 2px solid #d4af37;
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .percent-num {
+      font-size: 46px;
+      font-weight: 900;
+      color: #ffffff;
+      display: block;
+      margin: 4px 0;
+    }
+
+    .grade-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #d4af37;
+      color: #051d15;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .modal-stat {
+      background: rgba(5, 29, 21, 0.9);
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #d4af37, #f5d76e);
+      color: #051d15;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 12px;
+      border-radius: 14px;
+      background: #0a3628;
+      border: 1px solid #d4af37;
+      color: #f5d76e;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      padding: 6px;
+      font-size: 11px;
+      color: rgba(167, 243, 208, 0.7);
+    }
+
+    @media (max-width: 640px) {
+      .map-legend { display: none; }
+      .prompt-target { font-size: 19px; }
+      .mascot-avatar { width: 95px; height: 95px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="hud-bar">
+      <div class="brand">
+        <div class="brand-icon">📜</div>
+        <div>
+          <div class="brand-title">Krainy Historyczne Polski</div>
+          <div class="brand-sub">Sprawdzian wiedzy • Bez podpowiedzi</div>
+        </div>
+      </div>
+
+      <div class="mode-switch">
+        <button id="btn-mode-core" type="button" class="mode-btn active" onclick="setGameMode('core')">⚡ Test Ziem (13)</button>
+        <button id="btn-mode-all" type="button" class="mode-btn" onclick="setGameMode('all')">🗺️ Pełny Test (22)</button>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span>🔥</span>
+          <div>
+            <span id="streak-text" class="stat-val">0</span>
+            <span class="stat-lbl">Seria</span>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <span>🎯</span>
+          <div>
+            <span id="score-hud-text" class="stat-val">0/13</span>
+            <span class="stat-lbl">Punkty</span>
+          </div>
+        </div>
+        <button id="btn-sound" type="button" class="sound-btn" onclick="toggleSound()" title="Dźwięki">🔊</button>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-fill"></div>
+      </div>
+      <span id="progress-label" class="progress-text">Pytanie 1/13</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="prompt-card">
+      <div class="prompt-row">
+        <div class="prompt-info">
+          <div class="prompt-sub">Wskaż na mapie (1 próba na pytanie):</div>
+          <div id="target-name" class="prompt-target">Ładowanie...</div>
+        </div>
+        <button id="btn-skip" type="button" class="skip-btn" onclick="skipQuestion()" title="Odłóż pytanie na koniec kolejki bez utraty punktów">
+          Dalej ⏭️
+        </button>
+      </div>
+      <div id="feedback-banner" class="feedback-banner hidden"></div>
+    </div>
+
+    <div class="map-box">
+      <div class="map-controls">
+        <button id="btn-toggle-rivers" type="button" class="map-ctrl-btn" onclick="toggleRivers()">🌊 Rzeki: WŁ</button>
+        <button id="btn-toggle-cities" type="button" class="map-ctrl-btn" onclick="toggleCities()">🏰 Miasta: WŁ</button>
+        <button id="btn-toggle-labels" type="button" class="map-ctrl-btn" onclick="toggleLabels()">🏷️ Podpisy: WYŁ</button>
+      </div>
+
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#ffffff"></span> Nieodpowiedziany</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#dcfce7"></span> Poprawny ✅</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#fee2e2"></span> Błędny ❌</span>
+      </div>
+
+      <div class="svg-wrapper">
+        <svg id="poland-map" viewBox="0 0 1000 850" preserveAspectRatio="xMidYMid meet">
+          <rect x="0" y="0" width="560" height="220" fill="#f8fafc"/>
+          <text x="195" y="64" fill="#000000" font-size="18" font-weight="700" letter-spacing="6" opacity="0.65">MORZE BAŁTYCKIE</text>
+
+          <g transform="translate(76, 118)" opacity="0.8">
+            <circle cx="0" cy="0" r="26" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+            <polygon points="0,-24 4.5,-4.5 24,0 4.5,4.5 0,24 -4.5,4.5 -24,0 -4.5,-4.5" fill="#000000"/>
+            <text x="-4" y="-30" fill="#000000" font-size="11" font-weight="bold">N</text>
+          </g>
+
+          <g id="regions-layer">
+            <path id="reg-pomorze-zachodnie" class="region-shape" d="M 88,185 L 112,175 L 155,152 L 225,112 L 305,74 L 368,62 L 378,96 L 352,135 L 325,168 L 285,182 L 245,198 L 195,212 L 145,232 L 106,248 L 96,222 L 105,205 L 90,198 Z" />
+            <path id="reg-pomorze-gdanskie" class="region-shape" d="M 368,62 L 396,60 L 404,95 L 434,114 L 428,118 L 404,104 L 412,132 L 456,128 L 498,118 L 502,124 L 468,142 L 465,172 L 436,184 L 412,202 L 372,216 L 348,202 L 325,168 L 352,135 L 378,96 Z" />
+            <path id="reg-warmia" class="region-shape" d="M 468,142 L 502,124 L 548,122 L 585,148 L 568,198 L 535,212 L 512,184 L 465,172 Z" />
+            <path id="reg-mazury" class="region-shape" d="M 548,122 L 645,120 L 732,120 L 728,162 L 735,198 L 705,228 L 635,232 L 565,238 L 512,232 L 495,215 L 512,184 L 535,212 L 568,198 L 585,148 Z" />
+            <path id="reg-suwalszczyzna" class="region-shape" d="M 732,120 L 792,118 L 802,155 L 788,196 L 758,214 L 735,198 L 728,162 Z" />
+            <path id="reg-chelminska" class="region-shape" d="M 412,202 L 436,184 L 465,172 L 512,184 L 495,215 L 512,232 L 492,248 L 452,252 L 424,238 Z" />
+            <path id="reg-dobrzynska" class="region-shape" d="M 424,238 L 452,252 L 492,248 L 504,282 L 474,296 L 448,284 Z" />
+            <path id="reg-kujawy" class="region-shape" d="M 372,216 L 412,202 L 424,238 L 448,284 L 462,318 L 436,336 L 402,334 L 382,298 L 368,256 Z" />
+            <path id="reg-lubuska" class="region-shape" d="M 106,248 L 145,232 L 182,256 L 178,312 L 138,328 L 96,314 L 92,276 Z" />
+            <path id="reg-luzyce" class="region-shape" d="M 96,314 L 138,328 L 148,382 L 144,442 L 114,446 L 106,396 L 94,356 Z" />
+            <path id="reg-wielkopolska" class="region-shape" d="M 145,232 L 195,212 L 245,198 L 285,182 L 325,168 L 348,202 L 372,216 L 368,256 L 382,298 L 402,334 L 392,378 L 352,408 L 298,415 L 246,386 L 192,356 L 178,312 L 182,256 Z" />
+            <path id="reg-leczycka" class="region-shape" d="M 402,334 L 436,336 L 478,346 L 486,392 L 444,402 L 412,384 L 392,378 Z" />
+            <path id="reg-sieradzka" class="region-shape" d="M 392,378 L 412,384 L 444,402 L 486,392 L 494,438 L 478,488 L 432,496 L 406,456 L 392,418 Z" />
+            <path id="reg-wielunska" class="region-shape" d="M 352,408 L 392,378 L 392,418 L 406,456 L 432,496 L 396,514 L 358,484 L 346,446 Z" />
+            <path id="reg-dolny-slask" class="region-shape" d="M 138,328 L 178,312 L 192,356 L 246,386 L 298,415 L 352,408 L 346,446 L 358,484 L 336,536 L 288,566 L 256,554 L 242,576 L 214,552 L 166,506 L 144,442 L 148,382 Z" />
+            <path id="reg-gorny-slask" class="region-shape" d="M 358,484 L 396,514 L 424,556 L 428,622 L 404,644 L 374,638 L 348,612 L 324,598 L 336,536 Z" />
+            <path id="reg-mazowsze" class="region-shape" d="M 495,215 L 512,232 L 565,238 L 635,232 L 705,228 L 714,282 L 686,334 L 664,398 L 606,422 L 544,424 L 494,438 L 486,392 L 478,346 L 436,336 L 462,318 L 448,284 L 474,296 L 504,282 L 492,248 Z" />
+            <path id="reg-podlasie" class="region-shape" d="M 705,228 L 735,198 L 758,214 L 788,196 L 814,242 L 818,318 L 782,368 L 728,376 L 686,334 L 714,282 Z" />
+            <path id="reg-lukowska" class="region-shape" d="M 664,398 L 686,334 L 728,376 L 764,398 L 748,438 L 694,442 L 656,424 Z" />
+            <path id="reg-polesie" class="region-shape" d="M 782,368 L 818,318 L 832,374 L 844,448 L 814,478 L 774,468 L 748,438 L 764,398 L 728,376 Z" />
+            <path id="reg-malopolska" class="region-shape" d="M 432,496 L 478,488 L 494,438 L 544,424 L 606,422 L 664,398 L 656,424 L 694,442 L 748,438 L 774,468 L 814,478 L 838,538 L 792,566 L 736,592 L 684,624 L 634,664 L 584,668 L 542,684 L 516,668 L 476,658 L 428,622 L 424,556 L 396,514 Z" />
+            <path id="reg-przemysko-sanocka" class="region-shape" d="M 736,592 L 792,566 L 838,538 L 832,598 L 806,652 L 822,698 L 788,712 L 744,686 L 684,666 L 634,664 L 684,624 Z" />
+          </g>
+
+          <g id="rivers-layer" pointer-events="none" opacity="0.75">
+            <path d="M 412,635 Q 452,616 508,596 T 602,512 T 566,372 T 478,292 T 426,225 T 432,126" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M 358,618 Q 318,548 272,496 T 178,402 T 134,302 T 114,195" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M 444,548 Q 422,448 368,392 T 264,316 T 142,272" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M 408,308 Q 332,256 254,252 T 168,266" fill="none" stroke="#0284c7" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M 776,262 Q 694,274 622,296 T 548,334" fill="none" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M 824,492 Q 778,414 726,356 T 608,322" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M 442,538 Q 478,478 518,442 T 582,422" fill="none" stroke="#0284c7" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M 786,684 Q 764,632 746,594 T 692,556" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-linecap="round"/>
+          </g>
+
+          <g id="cities-layer" pointer-events="none" font-size="9.5" font-weight="700"></g>
+          <g id="labels-layer" pointer-events="none" font-weight="800" text-anchor="middle"></g>
+        </svg>
+      </div>
+    </div>
+  </main>
+
+  <!-- MASCOT POP-UP -->
+  <div id="mascot-container" class="mascot-box hidden" onclick="hideMascotNow()" title="Kliknij, aby zamknąć">
+    <div class="mascot-bubble">
+      <span class="mascot-tag">Diabeł Boruta</span>
+      <div id="mascot-shout" class="mascot-shout">✅🎉 BRAWO!</div>
+      <div id="mascot-sub" class="mascot-sub">Świetny strzał!</div>
+    </div>
+    <div class="mascot-avatar">
+      <svg viewBox="0 0 200 200" width="100%" height="100%">
+        <circle cx="100" cy="104" r="88" fill="#0a3628" stroke="#f5d76e" stroke-width="6"/>
+        <path d="M36 168 Q52 136 100 136 Q148 136 164 168 Q138 188 100 188 Q62 188 36 168 Z" fill="#8b1e1e" stroke="#f5d76e" stroke-width="3"/>
+        <path d="M58 58 Q34 24 62 14 Q70 36 76 48 Z" fill="#f5d76e" stroke="#b8860b" stroke-width="2"/>
+        <path d="M142 58 Q166 24 138 14 Q130 36 124 48 Z" fill="#f5d76e" stroke="#b8860b" stroke-width="2"/>
+        <circle cx="100" cy="96" r="46" fill="#d94e34" stroke="#7c2314" stroke-width="2.5"/>
+        <path d="M52 68 Q100 38 148 68 L142 78 Q100 58 58 78 Z" fill="#0a3628" stroke="#f5d76e" stroke-width="3"/>
+        <circle cx="80" cy="92" r="7" fill="#fff"/>
+        <circle cx="120" cy="92" r="7" fill="#fff"/>
+        <circle cx="81" cy="92" r="3.5" fill="#051d15"/>
+        <circle cx="121" cy="92" r="3.5" fill="#051d15"/>
+        <path d="M52 114 Q76 98 100 112 Q124 98 148 114 Q128 128 100 116 Q72 128 52 114 Z" fill="#1f120e"/>
+        <path d="M80 122 Q100 140 120 122 Z" fill="#fff"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- FINAL GRADE MODAL -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="summary-emoji" class="modal-emoji">🏆</div>
+      <h2 class="modal-title">Koniec Sprawdzianu!</h2>
+
+      <div class="percent-box">
+        <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#a7f3d0;font-weight:700;">Wynik procentowy</span>
+        <span id="stat-percent" class="percent-num">0%</span>
+        <span id="stat-grade" class="grade-pill">Ocena: celujący (6)</span>
+      </div>
+
+      <div class="modal-grid">
+        <div class="modal-stat">
+          <span style="font-size:11px;text-transform:uppercase;color:#a7f3d0;font-weight:700;display:block;">Poprawne</span>
+          <span id="stat-score" style="font-size:18px;font-weight:800;color:#fff;">0/0 ✅</span>
+        </div>
+        <div class="modal-stat">
+          <span style="font-size:11px;text-transform:uppercase;color:#a7f3d0;font-weight:700;display:block;">Najdłuższa seria</span>
+          <span id="stat-streak" style="font-size:18px;font-weight:800;color:#f5d76e;">0 🔥</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="restartRound()">Podejdź jeszcze raz 🔄</button>
+        <button type="button" class="btn-secondary" onclick="switchModeFromModal()">Zmień zakres 🗺️</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Sprawdzian wiedzy z krain i ziem historycznych Polski • Bez podpowiedzi
+  </footer>
+
+  <script>
+    const REGIONS_DATA = [
+      { id: 'leczycka', name: 'Ziemia łęczycka', shortName: 'Z. łęczycka', isCore: true, lx: 444, ly: 368 },
+      { id: 'sieradzka', name: 'Ziemia sieradzka', shortName: 'Z. sieradzka', isCore: true, lx: 444, ly: 442 },
+      { id: 'wielunska', name: 'Ziemia wieluńska', shortName: 'Z. wieluńska', isCore: true, lx: 382, ly: 462 },
+      { id: 'dobrzynska', name: 'Ziemia dobrzyńska', shortName: 'Z. dobrzyńska', isCore: true, lx: 472, ly: 274 },
+      { id: 'chelminska', name: 'Ziemia chełmińska', shortName: 'Z. chełmińska', isCore: true, lx: 462, ly: 218 },
+      { id: 'kujawy', name: 'Kujawy', shortName: 'Kujawy', isCore: true, lx: 406, ly: 276 },
+      { id: 'lubuska', name: 'Ziemia lubuska', shortName: 'Z. lubuska', isCore: true, lx: 136, ly: 282 },
+      { id: 'luzyce', name: 'Łużyce (Dolne i Górne)', shortName: 'Łużyce', isCore: true, lx: 121, ly: 382 },
+      { id: 'warmia', name: 'Warmia', shortName: 'Warmia', isCore: true, lx: 534, ly: 162 },
+      { id: 'suwalszczyzna', name: 'Suwalszczyzna', shortName: 'Suwalszczyzna', isCore: true, lx: 764, ly: 162 },
+      { id: 'lukowska', name: 'Ziemia łukowska', shortName: 'Z. łukowska', isCore: true, lx: 712, ly: 406 },
+      { id: 'polesie', name: 'Polesie', shortName: 'Polesie', isCore: true, lx: 794, ly: 416 },
+      { id: 'przemysko-sanocka', name: 'Ziemia przemyska i sanocka', shortName: 'Z. przemyska i sanocka', isCore: true, lx: 764, ly: 636 },
+      { id: 'pomorze-zachodnie', name: 'Pomorze Zachodnie', shortName: 'Pomorze Zachodnie', isCore: false, lx: 224, ly: 152 },
+      { id: 'pomorze-gdanskie', name: 'Pomorze Gdańskie', shortName: 'Pomorze Gdańskie', isCore: false, lx: 392, ly: 154 },
+      { id: 'mazury', name: 'Mazury', shortName: 'Mazury', isCore: false, lx: 638, ly: 184 },
+      { id: 'wielkopolska', name: 'Wielkopolska', shortName: 'Wielkopolska', isCore: false, lx: 274, ly: 304 },
+      { id: 'dolny-slask', name: 'Dolny Śląsk', shortName: 'Dolny Śląsk', isCore: false, lx: 244, ly: 472 },
+      { id: 'gorny-slask', name: 'Górny Śląsk', shortName: 'Górny Śląsk', isCore: false, lx: 382, ly: 572 },
+      { id: 'mazowsze', name: 'Mazowsze', shortName: 'Mazowsze', isCore: false, lx: 584, ly: 326 },
+      { id: 'podlasie', name: 'Podlasie', shortName: 'Podlasie', isCore: false, lx: 756, ly: 292 },
+      { id: 'malopolska', name: 'Małopolska', shortName: 'Małopolska', isCore: false, lx: 586, ly: 536 }
+    ];
+
+    const CITIES_DATA = [
+      { name: 'Szczecin', x: 112, y: 215, anchor: 'start' },
+      { name: 'Słupsk', x: 282, y: 102, anchor: 'middle' },
+      { name: 'Gdańsk', x: 406, y: 126, anchor: 'start' },
+      { name: 'Malbork', x: 444, y: 152, anchor: 'start' },
+      { name: 'Lidzbark W.', x: 536, y: 146, anchor: 'middle' },
+      { name: 'Lubusz', x: 116, y: 274, anchor: 'start' },
+      { name: 'Poznań', x: 242, y: 314, anchor: 'end' },
+      { name: 'Gniezno', x: 318, y: 294, anchor: 'start' },
+      { name: 'Inowrocław', x: 386, y: 266, anchor: 'end' },
+      { name: 'Brześć Kuj.', x: 432, y: 308, anchor: 'end' },
+      { name: 'Chełmno', x: 434, y: 212, anchor: 'start' },
+      { name: 'Dobrzyń', x: 468, y: 286, anchor: 'start' },
+      { name: 'Płock', x: 506, y: 304, anchor: 'start' },
+      { name: 'Warszawa', x: 604, y: 356, anchor: 'start' },
+      { name: 'Drohiczyn', x: 734, y: 344, anchor: 'start' },
+      { name: 'Łęczyca', x: 434, y: 368, anchor: 'end' },
+      { name: 'Sieradz', x: 422, y: 426, anchor: 'start' },
+      { name: 'Wieluń', x: 398, y: 476, anchor: 'start' },
+      { name: 'Wrocław', x: 268, y: 472, anchor: 'end' },
+      { name: 'Opole', x: 356, y: 542, anchor: 'end' },
+      { name: 'Bytom', x: 416, y: 576, anchor: 'start' },
+      { name: 'Kraków', x: 478, y: 604, anchor: 'start' },
+      { name: 'Sandomierz', x: 642, y: 534, anchor: 'start' },
+      { name: 'Chełm', x: 782, y: 504, anchor: 'start' },
+      { name: 'Przemyśl', x: 794, y: 618, anchor: 'end' },
+      { name: 'Sanok', x: 742, y: 652, anchor: 'end' }
+    ];
+
+    let gameMode = 'core';
+    let questionQueue = [];
+    let currentIndex = 0;
+    let currentTarget = null;
+    let score = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let showRivers = true;
+    let showCities = true;
+    let showLabels = false;
+    let soundEnabled = true;
+    let isTransitioning = false;
+    let mascotTimeout = null;
+    let stepTimeout = null;
+    let audioCtx = null;
+
+    function playTone(freqs, type, dur) {
+      if (!soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f, now + i * 0.06);
+          gain.gain.setValueAtTime(0.14, now + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.06);
+          osc.stop(now + i * 0.06 + dur + 0.02);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function initMap() {
+      const labelsLayer = document.getElementById('labels-layer');
+      const citiesLayer = document.getElementById('cities-layer');
+      labelsLayer.innerHTML = '';
+      citiesLayer.innerHTML = '';
+
+      CITIES_DATA.forEach(city => {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', city.x);
+        dot.setAttribute('cy', city.y);
+        dot.setAttribute('r', '2.5');
+        dot.setAttribute('fill', '#000000');
+        citiesLayer.appendChild(dot);
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const offsetX = city.anchor === 'end' ? -5 : (city.anchor === 'start' ? 5 : 0);
+        const offsetY = city.anchor === 'middle' ? -5 : 3;
+        label.setAttribute('x', city.x + offsetX);
+        label.setAttribute('y', city.y + offsetY);
+        label.setAttribute('text-anchor', city.anchor);
+        label.setAttribute('fill', '#111827');
+        label.setAttribute('paint-order', 'stroke');
+        label.setAttribute('stroke', '#ffffff');
+        label.setAttribute('stroke-width', '2.8');
+        label.textContent = city.name;
+        citiesLayer.appendChild(label);
+      });
+
+      REGIONS_DATA.forEach(region => {
+        const pathEl = document.getElementById('reg-' + region.id);
+        if (pathEl) {
+          pathEl.onclick = function () { handleRegionClick(region); };
+        }
+
+        const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textEl.setAttribute('id', 'label-' + region.id);
+        textEl.setAttribute('x', region.lx);
+        textEl.setAttribute('y', region.ly);
+        textEl.setAttribute('fill', '#000000');
+        textEl.setAttribute('font-size', region.isCore ? '9.5' : '11.5');
+        textEl.setAttribute('paint-order', 'stroke');
+        textEl.setAttribute('stroke', '#ffffff');
+        textEl.setAttribute('stroke-width', '3');
+        textEl.style.opacity = '0';
+        textEl.textContent = region.shortName;
+        labelsLayer.appendChild(textEl);
+      });
+
+      setGameMode('core');
+    }
+
+    function toggleRivers() {
+      showRivers = !showRivers;
+      document.getElementById('rivers-layer').style.opacity = showRivers ? '0.75' : '0';
+      document.getElementById('btn-toggle-rivers').textContent = showRivers ? '🌊 Rzeki: WŁ' : '🌊 Rzeki: WYŁ';
+    }
+
+    function toggleCities() {
+      showCities = !showCities;
+      document.getElementById('cities-layer').style.opacity = showCities ? '1' : '0';
+      document.getElementById('btn-toggle-cities').textContent = showCities ? '🏰 Miasta: WŁ' : '🏰 Miasta: WYŁ';
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById('btn-toggle-labels').textContent = showLabels ? '🏷️ Podpisy: WŁ' : '🏷️ Podpisy: WYŁ';
+      REGIONS_DATA.forEach(r => {
+        const lbl = document.getElementById('label-' + r.id);
+        if (lbl) lbl.style.opacity = showLabels ? '1' : '0';
+      });
+    }
+
+    function setGameMode(mode) {
+      gameMode = mode;
+      document.getElementById('btn-mode-core').classList.toggle('active', mode === 'core');
+      document.getElementById('btn-mode-all').classList.toggle('active', mode === 'all');
+      startNewRound();
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function startNewRound() {
+      if (stepTimeout) clearTimeout(stepTimeout);
+      score = 0;
+      streak = 0;
+      maxStreak = 0;
+      currentIndex = 0;
+      isTransitioning = false;
+      hideMascotNow();
+
+      document.querySelectorAll('.region-shape').forEach(el => {
+        el.classList.remove('answered-ok', 'answered-bad', 'correct-flash', 'wrong-flash');
+      });
+
+      const pool = gameMode === 'core' ? REGIONS_DATA.filter(r => r.isCore) : REGIONS_DATA;
+      questionQueue = shuffleArray(pool);
+
+      updateHUD();
+      loadCurrentQuestion();
+    }
+
+    function loadCurrentQuestion() {
+      if (currentIndex >= questionQueue.length) {
+        showRoundSummary();
+        return;
+      }
+
+      currentTarget = questionQueue[currentIndex];
+      document.getElementById('target-name').textContent = currentTarget.name;
+      document.getElementById('feedback-banner').classList.add('hidden');
+      updateProgressUI();
+    }
+
+    function skipQuestion() {
+      if (isTransitioning || !currentTarget) return;
+      const fb = document.getElementById('feedback-banner');
+
+      if (currentIndex >= questionQueue.length - 1) {
+        fb.className = 'feedback-banner feedback-skip';
+        fb.textContent = '⏭️ To już ostatnie pytanie w kolejce!';
+        fb.classList.remove('hidden');
+        return;
+      }
+
+      const deferred = questionQueue.splice(currentIndex, 1)[0];
+      questionQueue.push(deferred);
+
+      playTone([440, 554.37], 'sine', 0.14);
+      loadCurrentQuestion();
+
+      fb.className = 'feedback-banner feedback-skip';
+      fb.textContent = '⏭️ Odłożono na później: ' + deferred.name + ' (wrócisz do niego na końcu).';
+      fb.classList.remove('hidden');
+    }
+
+    function handleRegionClick(clickedRegion) {
+      if (isTransitioning || !currentTarget) return;
+      isTransitioning = true;
+
+      const targetEl = document.getElementById('reg-' + currentTarget.id);
+      const clickedEl = document.getElementById('reg-' + clickedRegion.id);
+      const fb = document.getElementById('feedback-banner');
+
+      if (clickedRegion.id === currentTarget.id) {
+        score++;
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+
+        if (targetEl) targetEl.classList.add('correct-flash', 'answered-ok');
+        playTone([523.25, 659.25, 783.99], 'triangle', 0.22);
+
+        fb.className = 'feedback-banner feedback-ok';
+        fb.textContent = '✅🎉 Brawo! Poprawna odpowiedź: ' + currentTarget.name + '!';
+        fb.classList.remove('hidden');
+
+        showMascot(true, currentTarget.name);
+      } else {
+        streak = 0;
+        if (clickedEl) clickedEl.classList.add('wrong-flash');
+        if (targetEl) targetEl.classList.add('answered-bad');
+        playTone([200, 145], 'sine', 0.22);
+
+        fb.className = 'feedback-banner feedback-bad';
+        fb.textContent = '❌😭 Błąd! Wskazano: ' + clickedRegion.name + ' (szukano: ' + currentTarget.name + ').';
+        fb.classList.remove('hidden');
+
+        showMascot(false, currentTarget.name);
+
+        setTimeout(() => {
+          if (clickedEl) clickedEl.classList.remove('wrong-flash');
+        }, 450);
+      }
+
+      updateHUD();
+      currentIndex++;
+
+      stepTimeout = setTimeout(() => {
+        if (targetEl) targetEl.classList.remove('correct-flash');
+        isTransitioning = false;
+        loadCurrentQuestion();
+      }, 1100);
+    }
+
+    function showMascot(isCorrect, regionName) {
+      const container = document.getElementById('mascot-container');
+      const shout = document.getElementById('mascot-shout');
+      const sub = document.getElementById('mascot-sub');
+
+      if (isCorrect) {
+        shout.textContent = '✅🎉 TRAFIONY! SZTOS!';
+        sub.textContent = 'Zaliczone: ' + regionName + ' 👏🔥';
+      } else {
+        shout.textContent = '❌🙈 PUDŁO!';
+        sub.textContent = 'Nie tym razem — idziemy dalej! 📉';
+      }
+
+      if (mascotTimeout) clearTimeout(mascotTimeout);
+      container.classList.remove('hidden');
+      mascotTimeout = setTimeout(hideMascotNow, 1200);
+    }
+
+    function hideMascotNow() {
+      if (mascotTimeout) clearTimeout(mascotTimeout);
+      document.getElementById('mascot-container').classList.add('hidden');
+    }
+
+    function updateHUD() {
+      document.getElementById('streak-text').textContent = streak;
+      document.getElementById('score-hud-text').textContent = score + '/' + questionQueue.length;
+    }
+
+    function updateProgressUI() {
+      const total = questionQueue.length || 1;
+      const pct = Math.round((currentIndex / total) * 100);
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('progress-label').textContent = 'Pytanie ' + Math.min(currentIndex + 1, total) + '/' + total;
+    }
+
+    function getGradeFromPercent(pct) {
+      if (pct >= 98) return { grade: 'Ocena: celujący (6) 🌟', emoji: '👑' };
+      if (pct >= 85) return { grade: 'Ocena: bardzo dobry (5) 🎯', emoji: '🏆' };
+      if (pct >= 70) return { grade: 'Ocena: dobry (4) 👍', emoji: '⚔️' };
+      if (pct >= 50) return { grade: 'Ocena: dostateczny (3) 🙂', emoji: '🛡️' };
+      if (pct >= 35) return { grade: 'Ocena: dopuszczający (2) 😬', emoji: '📜' };
+      return { grade: 'Ocena: niedostateczny (1) 💥', emoji: '😅' };
+    }
+
+    function showRoundSummary() {
+      const total = questionQueue.length || 1;
+      const pct = Math.round((score / total) * 100);
+      const result = getGradeFromPercent(pct);
+
+      document.getElementById('summary-emoji').textContent = result.emoji;
+      document.getElementById('stat-percent').textContent = pct + '%';
+      document.getElementById('stat-grade').textContent = result.grade;
+      document.getElementById('stat-score').textContent = score + '/' + total + ' ✅';
+      document.getElementById('stat-streak').textContent = maxStreak + ' 🔥';
+
+      document.getElementById('summary-modal').classList.remove('hidden');
+    }
+
+    function restartRound() {
+      document.getElementById('summary-modal').classList.add('hidden');
+      startNewRound();
+    }
+
+    function switchModeFromModal() {
+      document.getElementById('summary-modal').classList.add('hidden');
+      setGameMode(gameMode === 'core' ? 'all' : 'core');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initMap);
+    } else {
+      initMap();
+    }
+  </script>
+</body>
+</html>
