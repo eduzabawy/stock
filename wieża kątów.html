@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WIEŻA KĄTÓW – Edukacyjna Gra Platformowa</title>
+    <style>
+        /* Reset i podstawowe style */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #061224;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #ffffff;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #0e294b 0%, #050d1a 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD - Panel górny */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 16px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: linear-gradient(180deg, rgba(6, 18, 36, 0.92) 0%, rgba(6, 18, 36, 0.65) 80%, rgba(6, 18, 36, 0) 100%);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hud-badge {
+            background: rgba(15, 39, 71, 0.85);
+            border: 1.5px solid rgba(114, 214, 255, 0.45);
+            border-radius: 14px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(4px);
+        }
+
+        .hud-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #8ad8ff;
+            font-weight: 700;
+        }
+
+        .hud-value {
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        }
+
+        .jump-icons {
+            display: flex;
+            gap: 4px;
+        }
+
+        .jump-pip {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #1b365d;
+            border: 2px solid #4a78a8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+
+        .jump-pip.active {
+            background: radial-gradient(circle, #7ef9ff 0%, #00a8ff 100%);
+            border-color: #ffffff;
+            box-shadow: 0 0 10px #38d9ff;
+            transform: scale(1.1);
+        }
+
+        #sound-btn {
+            pointer-events: auto;
+            cursor: pointer;
+            background: rgba(15, 39, 71, 0.9);
+            border: 1.5px solid rgba(114, 214, 255, 0.5);
+            color: #fff;
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-size: 16px;
+            transition: transform 0.15s, background 0.2s;
+        }
+
+        #sound-btn:hover {
+            background: rgba(28, 69, 122, 0.95);
+            transform: scale(1.05);
+        }
+
+        .audio-controls {
+            display: flex;
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        /* Nakładki ekranowe (Start, Quiz, Zwycięstwo) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            background: rgba(4, 12, 26, 0.72);
+            backdrop-filter: blur(6px);
+            z-index: 20;
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #102a4c 0%, #091930 100%);
+            border: 2px solid #59c8ff;
+            border-radius: 24px;
+            padding: 28px 32px;
+            max-width: 560px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            animation: cardPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        @keyframes cardPop {
+            0% { transform: scale(0.88); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .game-title {
+            font-size: clamp(28px, 6vw, 44px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(180deg, #ffffff 0%, #7ce2ff 55%, #2498ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 8px rgba(0, 140, 255, 0.45));
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #9edbff;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .desc-box {
+            background: rgba(6, 19, 38, 0.65);
+            border: 1px solid rgba(114, 214, 255, 0.25);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            font-size: 15px;
+            line-height: 1.5;
+            color: #e2f3ff;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 22px;
+            text-align: left;
+        }
+
+        .control-item {
+            background: rgba(20, 52, 92, 0.55);
+            border: 1px solid rgba(114, 214, 255, 0.25);
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .key-cap {
+            background: linear-gradient(180deg, #2b5c94 0%, #173861 100%);
+            border: 1px solid #75caff;
+            border-bottom-width: 3px;
+            border-radius: 7px;
+            padding: 3px 8px;
+            font-weight: 800;
+            font-size: 12px;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #2ee59d 0%, #0ea86b 100%);
+            border: none;
+            border-bottom: 4px solid #086e44;
+            border-radius: 16px;
+            color: #042416;
+            font-size: 19px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 14px 32px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 8px 20px rgba(14, 168, 107, 0.4);
+            transition: transform 0.15s, filter 0.15s;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        /* Quiz Modal */
+        .portal-tag {
+            display: inline-block;
+            background: linear-gradient(90deg, #7c3aed, #2563eb);
+            border: 1px solid #a78bfa;
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .quiz-question {
+            font-size: clamp(19px, 4vw, 24px);
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 14px;
+            line-height: 1.35;
+        }
+
+        #angle-preview-canvas {
+            background: rgba(5, 16, 33, 0.8);
+            border: 1.5px solid rgba(114, 214, 255, 0.35);
+            border-radius: 14px;
+            margin: 0 auto 16px auto;
+            display: block;
+            width: 220px;
+            height: 120px;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .quiz-option-btn {
+            background: linear-gradient(180deg, #1b4375 0%, #122e52 100%);
+            border: 2px solid #4ba3e3;
+            border-radius: 14px;
+            padding: 13px 18px;
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            text-align: center;
+        }
+
+        .quiz-option-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #255a9c 0%, #193e6e 100%);
+            border-color: #8ce0ff;
+            transform: scale(1.02);
+        }
+
+        .quiz-option-btn.correct {
+            background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+            border-color: #86efac;
+            box-shadow: 0 0 18px rgba(34, 197, 94, 0.5);
+        }
+
+        .quiz-option-btn.wrong {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            border-color: #fca5a5;
+            animation: shake 0.35s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .feedback-box {
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 14px;
+        }
+
+        .feedback-success {
+            background: rgba(20, 83, 45, 0.85);
+            border: 1.5px solid #4ade80;
+            color: #dcfce7;
+        }
+
+        .feedback-error {
+            background: rgba(127, 29, 29, 0.85);
+            border: 1.5px solid #f87171;
+            color: #fee2e2;
+        }
+
+        /* Sterowanie dotykowe */
+        #touch-controls {
+            position: absolute;
+            bottom: 18px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .touch-group {
+            display: flex;
+            gap: 14px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: rgba(16, 48, 88, 0.65);
+            border: 2.5px solid rgba(125, 211, 252, 0.7);
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 900;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(4px);
+            touch-action: manipulation;
+        }
+
+        .touch-btn:active, .touch-btn.pressed {
+            background: rgba(56, 189, 248, 0.75);
+            border-color: #ffffff;
+            transform: scale(0.93);
+        }
+
+        .touch-jump {
+            width: 78px;
+            height: 78px;
+            background: rgba(14, 168, 107, 0.65);
+            border-color: rgba(110, 231, 183, 0.85);
+            font-size: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Ekran zwycięstwa */
+        .stats-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 16px 0 20px 0;
+        }
+
+        .stat-card {
+            background: rgba(8, 24, 48, 0.75);
+            border: 1px solid rgba(114, 214, 255, 0.3);
+            border-radius: 14px;
+            padding: 12px;
+        }
+
+        .stat-card-val {
+            font-size: 22px;
+            font-weight: 900;
+            color: #ffd166;
+        }
+
+        .stat-card-lbl {
+            font-size: 12px;
+            color: #9edbff;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 600px) {
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            .card {
+                padding: 20px 18px;
+            }
+            .hud-badge {
+                padding: 4px 8px;
+            }
+            .hud-value {
+                font-size: 14px;
+            }
+            #touch-controls.active-mobile {
+                display: flex;
+            }
+        }
+
+        @media (pointer: coarse) {
+            #touch-controls.game-running {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Główny Canvas Gry -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Górny Panel HUD -->
+        <div id="hud">
+            <div class="hud-group">
+                <div class="hud-badge">
+                    <div>
+                        <div class="hud-label">Wysokość</div>
+                        <div class="hud-value" id="hud-height">0 m</div>
+                    </div>
+                </div>
+                <div class="hud-badge">
+                    <div>
+                        <div class="hud-label">Punkty</div>
+                        <div class="hud-value" id="hud-score">0</div>
+                    </div>
+                </div>
+                <div class="hud-badge">
+                    <div>
+                        <div class="hud-label">Portale</div>
+                        <div class="hud-value" id="hud-portals">0 / 7</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hud-group">
+                <div class="hud-badge">
+                    <div>
+                        <div class="hud-label">Strój</div>
+                        <div class="hud-value" id="hud-outfit">🧭 Odkrywca</div>
+                    </div>
+                </div>
+                <div class="hud-badge">
+                    <div>
+                        <div class="hud-label">Skoki</div>
+                        <div class="jump-icons" id="hud-jumps">
+                            <div class="jump-pip active">⚡</div>
+                            <div class="jump-pip active">⚡</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="audio-controls">
+                    <button id="music-btn" class="sound-toggle-btn" title="Włącz/Wyłącz muzykę w tle" style="pointer-events:auto;cursor:pointer;background:rgba(15,39,71,0.9);border:1.5px solid rgba(114,214,255,0.5);color:#fff;border-radius:12px;padding:6px 10px;font-size:15px;">🎵</button>
+                    <button id="sound-btn" title="Włącz/Wyłącz efekty dźwiękowe">🔊</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ekran Początkowy -->
+        <div id="start-screen" class="overlay-screen">
+            <div class="card">
+                <div class="subtitle">Matematyczna Wyprawa • Klasy 4–6</div>
+                <h1 class="game-title">WIEŻA KĄTÓW</h1>
+                <div class="desc-box">
+                    Wspnij się na sam szczyt szerokiej, lodowej wieży! Pokonaj ruchome i kruche platformy oraz <strong>7 dynamicznych portali</strong>. Rozpoznaj wszystkie 7 rodzajów kątów (od zerowego po pełny), aby zdobyć <strong>8 niezwykłych strojów</strong> i tytuł <em>Wielkiego Mistrza Kątów</em>!
+                </div>
+                <div class="controls-grid">
+                    <div class="control-item">
+                        <span class="key-cap">← → / A D</span>
+                        <span>Rozpęd i odbicia od ścian wieży</span>
+                    </div>
+                    <div class="control-item">
+                        <span class="key-cap">SPACJA / W / ↑</span>
+                        <span>Skok (naciśnij 2× dla podwójnego skoku!)</span>
+                    </div>
+                </div>
+                <button id="start-btn" class="btn-primary">ROZPOCZNIJ GRĘ</button>
+            </div>
+        </div>
+
+        <!-- Ekran Quizu Matematycznego -->
+        <div id="quiz-screen" class="overlay-screen hidden">
+            <div class="card">
+                <div class="portal-tag" id="quiz-portal-badge">PORTAL EDUKACYJNY 1 / 7</div>
+                <h2 class="quiz-question" id="quiz-question-text">Kąt o mierze 35° jest kątem:</h2>
+                <canvas id="angle-preview-canvas" width="240" height="145"></canvas>
+                <div class="quiz-options" id="quiz-options-container"></div>
+                <div id="quiz-feedback" class="feedback-box hidden"></div>
+                <button id="quiz-continue-btn" class="btn-primary hidden">KONTYNUUJ WSPINACZKĘ 🚀</button>
+            </div>
+        </div>
+
+        <!-- Ekran Zwycięstwa -->
+        <div id="victory-screen" class="overlay-screen hidden">
+            <div class="card">
+                <div class="portal-tag" style="background: linear-gradient(90deg, #d97706, #eab308); border-color: #fef08a; color: #1e1b04;">👑 ZWYCIĘSTWO NA SZCZYCIE!</div>
+                <h1 class="game-title">WIELKI MISTRZ KĄTÓW</h1>
+                <div class="desc-box">
+                    Gratulacje! Zdobyłeś szczyt Lodowej Wieży i opanowałeś wszystkie rodzaje kątów: <strong>zerowy, ostry, prosty, rozwarty, półpełny, wklęsły i pełny</strong>!
+                </div>
+                <div class="stats-summary">
+                    <div class="stat-card">
+                        <div class="stat-card-val" id="final-score">0</div>
+                        <div class="stat-card-lbl">Zdobyte Punkty</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-val" id="final-height">0 m</div>
+                        <div class="stat-card-lbl">Osiągnięta Wysokość</div>
+                    </div>
+                </div>
+                <button id="restart-btn" class="btn-primary">ZAGRAJ PONOWNIE 🔄</button>
+            </div>
+        </div>
+
+        <!-- Przyciski Dotykowe (Mobile/Tablet) -->
+        <div id="touch-controls">
+            <div class="touch-group">
+                <button class="touch-btn" id="btn-left" aria-label="W lewo">◀</button>
+                <button class="touch-btn" id="btn-right" aria-label="W prawo">▶</button>
+            </div>
+            <div class="touch-group">
+                <button class="touch-btn touch-jump" id="btn-jump" aria-label="Skok">SKOK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * WIEŻA KĄTÓW - Kompletny silnik gry platformowej 2.5D w jednym pliku HTML
+         * Wersja rozszerzona: 7 portali, 7 rodzajów kątów, losowe zadania, 8 strojów, muzyka ambient/synth
+         */
+
+        // --- SYSTEM AUDIO (Web Audio API: SFX + Proceduralna Muzyka Arktyczna) ---
+        class SoundEffects {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.musicMuted = false;
+                this.musicTimer = null;
+                this.stepIndex = 0;
+                this.isPlayingMusic = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            toggleMusic() {
+                this.musicMuted = !this.musicMuted;
+                if (!this.musicMuted && !this.isPlayingMusic) {
+                    this.startMusic();
+                }
+                return this.musicMuted;
+            }
+
+            startMusic() {
+                this.init();
+                if (this.isPlayingMusic) return;
+                this.isPlayingMusic = true;
+                this.stepIndex = 0;
+                this.scheduleNextMusicStep();
+            }
+
+            scheduleNextMusicStep() {
+                if (!this.isPlayingMusic) return;
+
+                // Tempo lekko rośnie wraz z wysokością wspinaczki
+                const heightFactor = typeof gameState !== 'undefined' ? Math.min(1, gameState.maxHeightMeters / 340) : 0;
+                const stepMs = Math.round(310 - heightFactor * 55);
+
+                if (!this.musicMuted && this.ctx && this.ctx.state === 'running') {
+                    this.playMusicNote(this.stepIndex);
+                }
+
+                this.stepIndex = (this.stepIndex + 1) % 32;
+                this.musicTimer = setTimeout(() => this.scheduleNextMusicStep(), stepMs);
+            }
+
+            playMusicNote(step) {
+                try {
+                    const now = this.ctx.currentTime;
+                    // Skala dorycka / molowa d-moll (D, F, G, A, C, D5, E5, F5, A5) - magiczny klimat arktyczny
+                    const arpNotes = [
+                        293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 349.23, // Dm7
+                        261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63, // Cmaj7
+                        220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 261.63, // Am7
+                        233.08, 293.66, 349.23, 440.00, 523.25, 440.00, 349.23, 293.66  // Bbmaj7
+                    ];
+
+                    // Lodowe dzwoneczki (arpeggio)
+                    const freq = arpNotes[step % arpNotes.length];
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    const vol = (typeof gameState !== 'undefined' && gameState.mode === 'QUIZ') ? 0.025 : 0.045;
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+
+                    // Ciepły bas / pad co 8 kroków (zmiana akordu)
+                    if (step % 8 === 0) {
+                        const bassNotes = [146.83, 130.81, 110.00, 116.54]; // D3, C3, A2, Bb2
+                        const bassFreq = bassNotes[Math.floor(step / 8) % bassNotes.length];
+                        const padOsc = this.ctx.createOscillator();
+                        const padGain = this.ctx.createGain();
+                        padOsc.type = 'triangle';
+                        padOsc.frequency.setValueAtTime(bassFreq, now);
+
+                        padGain.gain.setValueAtTime(0.001, now);
+                        padGain.gain.linearRampToValueAtTime(vol * 1.1, now + 0.25);
+                        padGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.1);
+
+                        padOsc.connect(padGain);
+                        padGain.connect(this.ctx.destination);
+                        padOsc.start(now);
+                        padOsc.stop(now + 2.2);
+                    }
+                } catch (e) {}
+            }
+
+            playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            jump1() {
+                this.playTone(260, 'sine', 0.18, 0.16, 520);
+            }
+
+            jump2() {
+                this.playTone(420, 'triangle', 0.24, 0.18, 880);
+                setTimeout(() => this.playTone(660, 'sine', 0.15, 0.12, 990), 60);
+            }
+
+            land() {
+                this.playTone(150, 'sine', 0.08, 0.08, 80);
+            }
+
+            crumble() {
+                this.playTone(190, 'sawtooth', 0.22, 0.11, 75);
+            }
+
+            portalEnter() {
+                this.playTone(330, 'sine', 0.35, 0.16, 660);
+                setTimeout(() => this.playTone(495, 'triangle', 0.35, 0.14, 990), 90);
+            }
+
+            correct() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, idx) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.16), idx * 80);
+                });
+            }
+
+            wrong() {
+                this.playTone(210, 'sawtooth', 0.25, 0.14, 140);
+            }
+
+            transform() {
+                const notes = [392, 493.88, 587.33, 783.99, 1174.66];
+                notes.forEach((n, idx) => {
+                    setTimeout(() => this.playTone(n, 'sine', 0.3, 0.15), idx * 65);
+                });
+            }
+
+            victory() {
+                const melody = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                const times = [0, 120, 240, 360, 520, 680];
+                melody.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.35, 0.18), times[i]);
+                });
+            }
+        }
+
+        const sfx = new SoundEffects();
+
+        // --- GENERATOR DYNAMICZNYCH ZADAŃ (7 RODZAJÓW KĄTÓW, LOSOWE WARIANTY I TASOWANIE) ---
+        const ANGLE_CATEGORIES = [
+            {
+                typeKey: 'zero',
+                label: 'zerowym',
+                baseName: 'zerowy',
+                degreesPool: [0],
+                color: '#34d399',
+                buildQuestion: (deg) => ({
+                    question: `Kąt o mierze ${deg}°, którego ramiona pokrywają się ze sobą, to kąt:`,
+                    distractors: ['ostry', 'pełny', 'półpełny'],
+                    explanation: 'Brawo! Kąt zerowy ma miarę 0° – jego dwa ramiona leżą dokładnie jedno na drugim.'
+                })
+            },
+            {
+                typeKey: 'acute',
+                label: 'ostrym',
+                baseName: 'ostry',
+                degreesPool: [25, 35, 48, 65, 72],
+                color: '#00e5ff',
+                buildQuestion: (deg) => ({
+                    question: `Kąt o mierze ${deg}° jest kątem:`,
+                    distractors: ['prostym', 'rozwartym', 'wklęsłym'],
+                    explanation: `Doskonale! Kąt ostry ma miarę większą od 0° i mniejszą od 90° (${deg}° < 90°).`
+                })
+            },
+            {
+                typeKey: 'right',
+                label: 'prostym',
+                baseName: 'prosty',
+                degreesPool: [90],
+                color: '#38bdf8',
+                buildQuestion: (deg) => ({
+                    question: `Kąt o mierze dokładnie ${deg}° (jak róg kartki papieru) jest kątem:`,
+                    distractors: ['ostrym', 'rozwartym', 'pełnym'],
+                    explanation: 'Świetnie! Kąt prosty ma miarę dokładnie 90°, a jego ramiona są do siebie prostopadłe.'
+                })
+            },
+            {
+                typeKey: 'obtuse',
+                label: 'rozwartym',
+                baseName: 'rozwarty',
+                degreesPool: [110, 125, 140, 155, 168],
+                color: '#a78bfa',
+                buildQuestion: (deg) => ({
+                    question: `Kąt o mierze ${deg}° jest kątem:`,
+                    distractors: ['ostrym', 'półpełnym', 'wklęsłym'],
+                    explanation: `Znakomicie! Kąt rozwarty jest większy od 90°, ale mniejszy od 180° (90° < ${deg}° < 180°).`
+                })
+            },
+            {
+                typeKey: 'straight',
+                label: 'półpełnym',
+                baseName: 'półpełny',
+                degreesPool: [180],
+                color: '#f472b6',
+                buildQuestion: (deg) => ({
+                    question: `Kąt o mierze ${deg}°, którego ramiona tworzą linię prostą, to kąt:`,
+                    distractors: ['pełny', 'rozwarty', 'zerowy'],
+                    explanation: 'Brawo! Kąt półpełny ma miarę 180° i stanowi połowę kąta pełnego.'
+                })
+            },
+            {
+                typeKey: 'reflex',
+                label: 'wklęsłym',
+                baseName: 'wklęsły',
+                degreesPool: [215, 240, 270, 305, 330],
+                color: '#fb923c',
+                buildQuestion: (deg) => ({
+                    question: `Kąt o mierze ${deg}° (większy niż 180°, ale mniejszy niż 360°) jest kątem:`,
+                    distractors: ['rozwartym', 'półpełnym', 'pełnym'],
+                    explanation: `Super! Kąt wklęsły ma miarę większą niż kąt półpełny (180°) i mniejszą niż pełny (360°).`
+                })
+            },
+            {
+                typeKey: 'full',
+                label: 'pełnym',
+                baseName: 'pełny',
+                degreesPool: [360],
+                color: '#fbbf24',
+                buildQuestion: (deg) => ({
+                    question: `Kąt o mierze ${deg}°, powstały po pełnym obrocie ramienia wokół wierzchołka, to kąt:`,
+                    distractors: ['półpełny', 'zerowy', 'wklęsły'],
+                    explanation: 'Mistrzostwo! Kąt pełny ma miarę 360° i wypełnia całą płaszczyznę wokół wierzchołka.'
+                })
+            }
+        ];
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function generateDynamicPortalQuestions() {
+            // Tasujemy kolejność 7 kategorii kątów, aby w każdej grze portale miały inną kolejność!
+            const shuffledCategories = shuffleArray(ANGLE_CATEGORIES);
+
+            return shuffledCategories.map((cat, idx) => {
+                const chosenDeg = cat.degreesPool[Math.floor(Math.random() * cat.degreesPool.length)];
+                const built = cat.buildQuestion(chosenDeg);
+
+                // Wybieramy 2 losowe błędne odpowiedzi i tasujemy razem z poprawną
+                const chosenDistractors = shuffleArray(built.distractors).slice(0, 2);
+                const rawOptions = [
+                    { text: cat.label, isCorrect: true },
+                    { text: chosenDistractors[0], isCorrect: false },
+                    { text: chosenDistractors[1], isCorrect: false }
+                ];
+                const shuffledOptions = shuffleArray(rawOptions);
+                const correctIndex = shuffledOptions.findIndex(o => o.isCorrect);
+
+                return {
+                    portalNumber: idx + 1,
+                    typeKey: cat.typeKey,
+                    angleDeg: chosenDeg,
+                    baseName: cat.baseName,
+                    question: built.question,
+                    options: shuffledOptions.map(o => o.text),
+                    correctIndex: correctIndex,
+                    explanation: built.explanation,
+                    color: cat.color
+                };
+            });
+        }
+
+        // --- 8 UNIKALNYCH STROJÓW BOHATERA ---
+        const OUTFITS = [
+            { name: "🧭 Odkrywca", primary: "#e65100", secondary: "#ffb74d", accent: "#4fc3f7" },
+            { name: "⛷️ Narciarz Alpejski", primary: "#0284c7", secondary: "#e0f2fe", accent: "#f43f5e" },
+            { name: "👨‍🚀 Astronauta", primary: "#f8fafc", secondary: "#94a3b8", accent: "#38bdf8" },
+            { name: "🥷 Ninja", primary: "#1e293b", secondary: "#0f172a", accent: "#ef4444" },
+            { name: "🪓 Wiking Mrozu", primary: "#475569", secondary: "#cbd5e1", accent: "#38bdf8" },
+            { name: "🧙 Czarodziej", primary: "#312e81", secondary: "#4f46e5", accent: "#facc15" },
+            { name: "🤖 Cyber-Rycerz", primary: "#0f766e", secondary: "#2dd4bf", accent: "#f472b6" },
+            { name: "👑 Wielki Mistrz Kątów", primary: "#f59e0b", secondary: "#fef08a", accent: "#38bdf8" }
+        ];
+
+        // --- KONFIGURACJA CANVASU I STAN GRY ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            updateTowerBounds();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Poszerzona wieża (760–820px na desktopie z adaptacją na mniejsze ekrany)
+        let towerLeft = 0;
+        let towerRight = 0;
+        let towerWidth = 0;
+
+        // Wstępna deklaracja tablic świata, aby resizeCanvas() / updateTowerBounds() nie trafiało w TDZ
+        let platforms = [];
+        let portals = [];
+        let particles = [];
+        let snowflakes = [];
+        let floatingTexts = [];
+        let summitPlatform = null;
+
+        function updateTowerBounds() {
+            const oldLeft = towerLeft;
+            const oldWidth = towerWidth || 1;
+            towerWidth = Math.min(820, Math.max(320, width * 0.92));
+            towerLeft = (width - towerWidth) / 2;
+            towerRight = towerLeft + towerWidth;
+
+            // Proporcjonalne przeskalowanie pozycji platform i gracza przy zmianie rozmiaru okna
+            if (platforms.length > 0 && oldWidth > 1) {
+                const ratio = towerWidth / oldWidth;
+                platforms.forEach(p => {
+                    p.x = towerLeft + (p.x - oldLeft) * ratio;
+                    p.w = p.w * ratio;
+                    if (p.vx) p.vx = p.vx * ratio;
+                });
+                portals.forEach(pt => {
+                    pt.x = towerLeft;
+                    pt.w = towerWidth;
+                });
+                player.x = towerLeft + (player.x - oldLeft) * ratio;
+            }
+        }
+
+        // Stan gry
+        const gameState = {
+            mode: 'START', // 'START', 'PLAYING', 'QUIZ', 'VICTORY'
+            score: 0,
+            maxHeightMeters: 0,
+            portalsCleared: 0,
+            outfitIndex: 0,
+            cameraY: 0,
+            time: 0,
+            transformFlash: 0,
+            activeQuizPortal: null,
+            quizAnsweredCorrectly: false
+        };
+
+        // Obiekt Gracza (zwiększony zasięg i dynamika pod szerszą wieżę)
+        const player = {
+            x: width / 2,
+            y: 0,
+            w: 36,
+            h: 48,
+            vx: 0,
+            vy: 0,
+            speed: 495,
+            accel: 2900,
+            friction: 2100,
+            gravity: 1380,
+            jumpForce1: -670,
+            jumpForce2: -630,
+            jumpsRemaining: 2,
+            maxJumps: 2,
+            facing: 1, // 1 prawo, -1 lewo
+            isGrounded: false,
+            standingPlatform: null,
+            spinAngle: 0,
+            isSpinning: false,
+            squashX: 1,
+            squashY: 1,
+            trail: []
+        };
+
+        // Wywołujemy dopiero po zadeklarowaniu `player`, `platforms` i `portals`
+        updateTowerBounds();
+
+        // Sterowanie
+        const keys = {
+            left: false,
+            right: false,
+            jumpPressed: false
+        };
+
+        // --- GENEROWANIE ŚWIATA WIEŻY (7 POZIOMÓW + RUCHOME I KRUCHE PLATFORMY) ---
+        function initWorld() {
+            platforms = [];
+            portals = [];
+            particles = [];
+            floatingTexts = [];
+
+            const dynamicQuestions = generateDynamicPortalQuestions();
+
+            // Podłoga startowa (poziom 0)
+            const floorY = height - 80;
+            platforms.push({
+                x: towerLeft,
+                y: floorY,
+                w: towerWidth,
+                h: 36,
+                type: 'base',
+                vx: 0,
+                crumbleTimer: 0,
+                broken: false,
+                visited: true,
+                number: 0
+            });
+
+            player.x = width / 2 - player.w / 2;
+            player.y = floorY - player.h;
+            player.vx = 0;
+            player.vy = 0;
+            player.jumpsRemaining = 2;
+            player.isGrounded = true;
+            player.standingPlatform = null;
+            player.spinAngle = 0;
+            player.isSpinning = false;
+            player.trail = [];
+
+            gameState.cameraY = 0;
+            gameState.score = 0;
+            gameState.maxHeightMeters = 0;
+            gameState.portalsCleared = 0;
+            gameState.outfitIndex = 0;
+            gameState.transformFlash = 0;
+
+            // Generowanie 7 etapów przedzielonych 7 portalami
+            let currentY = floorY;
+            let platformCount = 0;
+            let prevCenterX = towerLeft + towerWidth / 2;
+
+            for (let stage = 0; stage < 7; stage++) {
+                const platformsInStage = 8 + Math.floor(stage * 0.5); // Od 8 do 11 platform na piętro
+                const difficultyRatio = stage / 6; // 0.0 -> 1.0
+
+                for (let i = 0; i < platformsInStage; i++) {
+                    platformCount++;
+                    // Większe odstępy pionowe na wyższych piętrach (wciąż w pełni osiągalne podwójnym skokiem)
+                    const gapY = 96 + difficultyRatio * 24 + Math.random() * 24;
+                    currentY -= gapY;
+
+                    // Węższe platformy im wyżej
+                    const minW = Math.max(82, towerWidth * (0.21 - difficultyRatio * 0.06));
+                    const maxW = Math.max(125, towerWidth * (0.36 - difficultyRatio * 0.11));
+                    const platW = minW + Math.random() * (maxW - minW);
+
+                    // Wymuszenie aktywnego ruchu poziomego w szerokiej wieży
+                    const margin = 16;
+                    const minX = towerLeft + margin;
+                    const maxX = towerRight - margin - platW;
+                    let platX = minX + Math.random() * Math.max(10, maxX - minX);
+
+                    // Upewnij się, że platforma nie leży idealnie nad poprzednią (zmusza do skakania na boki)
+                    if (Math.abs((platX + platW / 2) - prevCenterX) < towerWidth * 0.18) {
+                        if (prevCenterX < towerLeft + towerWidth / 2) {
+                            platX = Math.min(maxX, prevCenterX + towerWidth * 0.24);
+                        } else {
+                            platX = Math.max(minX, prevCenterX - towerWidth * 0.24 - platW);
+                        }
+                    }
+                    prevCenterX = platX + platW / 2;
+
+                    // Wybór typu platformy w zależności od poziomu trudności (od 3. poziomu / stage >= 2)
+                    let platType = 'ice';
+                    let platVx = 0;
+                    const roll = Math.random();
+
+                    if (stage >= 2 && roll < 0.22 + difficultyRatio * 0.16) {
+                        platType = 'moving';
+                        const dir = Math.random() < 0.5 ? 1 : -1;
+                        platVx = dir * (65 + difficultyRatio * 85);
+                    } else if (stage >= 3 && roll > 0.72 - difficultyRatio * 0.1) {
+                        platType = 'fragile';
+                    }
+
+                    platforms.push({
+                        x: platX,
+                        y: currentY,
+                        w: platW,
+                        h: 22,
+                        type: platType,
+                        vx: platVx,
+                        crumbleTimer: 0,
+                        broken: false,
+                        visited: false,
+                        number: platformCount
+                    });
+                }
+
+                // Szeroka platforma kontrolna przed Portalem
+                currentY -= 104;
+                platformCount++;
+                platforms.push({
+                    x: towerLeft + 10,
+                    y: currentY,
+                    w: towerWidth - 20,
+                    h: 26,
+                    type: 'checkpoint',
+                    vx: 0,
+                    crumbleTimer: 0,
+                    broken: false,
+                    visited: false,
+                    number: platformCount
+                });
+                prevCenterX = towerLeft + towerWidth / 2;
+
+                // Dynamiczny Portal Edukacyjny (z ruchomym rdzeniem i falą energetyczną)
+                portals.push({
+                    index: stage,
+                    questionData: dynamicQuestions[stage],
+                    x: towerLeft,
+                    y: currentY - 82,
+                    w: towerWidth,
+                    h: 82,
+                    cleared: false,
+                    pulse: stage * 1.1,
+                    corePhase: Math.random() * Math.PI * 2,
+                    coreSpeed: 1.4 + stage * 0.18
+                });
+            }
+
+            // Finałowa sekcja po 7. portalu prowadząca na Szczyt Wieży
+            for (let i = 0; i < 6; i++) {
+                platformCount++;
+                currentY -= 105;
+                const platW = Math.max(95, towerWidth * 0.22);
+                const platX = towerLeft + 24 + Math.random() * (towerWidth - 48 - platW);
+                const isMoving = i % 2 === 1;
+                platforms.push({
+                    x: platX,
+                    y: currentY,
+                    w: platW,
+                    h: 22,
+                    type: isMoving ? 'moving' : 'fragile',
+                    vx: isMoving ? (i % 4 === 1 ? 115 : -115) : 0,
+                    crumbleTimer: 0,
+                    broken: false,
+                    visited: false,
+                    number: platformCount
+                });
+            }
+
+            // Platforma Szczytowa (Zwycięstwo!)
+            currentY -= 110;
+            summitPlatform = {
+                x: towerLeft,
+                y: currentY,
+                w: towerWidth,
+                h: 38,
+                type: 'summit',
+                vx: 0,
+                crumbleTimer: 0,
+                broken: false,
+                visited: false,
+                number: platformCount + 1
+            };
+            platforms.push(summitPlatform);
+
+            // Inicjalizacja płatków śniegu w tle
+            snowflakes = [];
+            for (let i = 0; i < 105; i++) {
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 1.5 + Math.random() * 3.2,
+                    speedY: 25 + Math.random() * 55,
+                    drift: (Math.random() - 0.5) * 30,
+                    alpha: 0.3 + Math.random() * 0.65
+                });
+            }
+
+            updateHUD();
+        }
+
+        // --- OBSŁUGA SKOKU (PODWÓJNY SKOK) ---
+        function triggerJump() {
+            if (gameState.mode !== 'PLAYING') return;
+
+            if (player.jumpsRemaining > 0) {
+                const isFirstJump = (player.jumpsRemaining === player.maxJumps);
+                player.jumpsRemaining--;
+                player.isGrounded = false;
+                player.standingPlatform = null;
+
+                if (isFirstJump) {
+                    player.vy = player.jumpForce1;
+                    player.squashX = 0.72;
+                    player.squashY = 1.32;
+                    player.isSpinning = false;
+                    player.spinAngle = 0;
+                    sfx.jump1();
+                    spawnParticles(player.x + player.w / 2, player.y + player.h, 12, '#a5f3fc', 'snow');
+                } else {
+                    player.vy = player.jumpForce2;
+                    player.squashX = 0.8;
+                    player.squashY = 1.25;
+                    player.isSpinning = true;
+                    player.spinAngle = 0;
+                    sfx.jump2();
+                    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 22, '#38bdf8', 'ring');
+                    addFloatingText(player.x + player.w / 2, player.y - 10, "2× SKOK!", "#7dd3fc");
+                }
+
+                updateHUD();
+            }
+        }
+
+        // --- CZĄSTECZKI I EFEKTY WIZUALNE ---
+        function spawnParticles(x, y, count, color, style = 'spark') {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const speed = style === 'ring' ? (130 + Math.random() * 70) : (40 + Math.random() * 140);
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - (style === 'snow' ? 40 : 0),
+                    r: style === 'ring' ? 4.5 : (2.5 + Math.random() * 3.5),
+                    color,
+                    alpha: 1,
+                    life: 0.45 + Math.random() * 0.35,
+                    maxLife: 0.8
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#ffffff') {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                alpha: 1,
+                vy: -45,
+                life: 1.0
+            });
+        }
+
+        // --- OBSŁUGA KLAWIATURY I DOTYKU ---
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyA', 'KeyD', 'KeyW'].includes(e.code)) {
+                if (gameState.mode === 'PLAYING') e.preventDefault();
+            }
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !keys.jumpPressed) {
+                keys.jumpPressed = true;
+                triggerJump();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                keys.jumpPressed = false;
+            }
+        });
+
+        function bindTouchButton(id, onDown, onUp) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            const startHandler = (e) => {
+                e.preventDefault();
+                btn.classList.add('pressed');
+                onDown();
+            };
+            const endHandler = (e) => {
+                e.preventDefault();
+                btn.classList.remove('pressed');
+                if (onUp) onUp();
+            };
+            btn.addEventListener('touchstart', startHandler, { passive: false });
+            btn.addEventListener('touchend', endHandler, { passive: false });
+            btn.addEventListener('touchcancel', endHandler, { passive: false });
+            btn.addEventListener('mousedown', startHandler);
+            btn.addEventListener('mouseup', endHandler);
+            btn.addEventListener('mouseleave', endHandler);
+        }
+
+        bindTouchButton('btn-left', () => { keys.left = true; }, () => { keys.left = false; });
+        bindTouchButton('btn-right', () => { keys.right = true; }, () => { keys.right = false; });
+        bindTouchButton('btn-jump', () => { triggerJump(); }, null);
+
+        // --- SYSTEM QUIZU MATEMATYCZNEGO Z WIZUALIZACJĄ WSZYSTKICH 7 KĄTÓW ---
+        const quizScreen = document.getElementById('quiz-screen');
+        const quizPortalBadge = document.getElementById('quiz-portal-badge');
+        const quizQuestionText = document.getElementById('quiz-question-text');
+        const quizOptionsContainer = document.getElementById('quiz-options-container');
+        const quizFeedback = document.getElementById('quiz-feedback');
+        const quizContinueBtn = document.getElementById('quiz-continue-btn');
+        const angleCanvas = document.getElementById('angle-preview-canvas');
+        const angleCtx = angleCanvas.getContext('2d');
+
+        function drawAngleIllustration(deg, typeKey, revealLabel) {
+            const w = angleCanvas.width;
+            const h = angleCanvas.height;
+            angleCtx.clearRect(0, 0, w, h);
+
+            // Środek układu dostosowany do typu kąta (kąt wklęsły i pełny potrzebują miejsca w dół)
+            const needsFullCircle = (deg > 180);
+            const cx = (deg === 180) ? w / 2 : (needsFullCircle ? w / 2 - 10 : 72);
+            const cy = needsFullCircle ? h / 2 + 6 : 105;
+            const len = needsFullCircle ? 54 : 82;
+
+            // Siatka pomocnicza
+            angleCtx.strokeStyle = 'rgba(125, 211, 252, 0.12)';
+            angleCtx.lineWidth = 1;
+            for (let x = 20; x < w; x += 20) {
+                angleCtx.beginPath();
+                angleCtx.moveTo(x, 0);
+                angleCtx.lineTo(x, h);
+                angleCtx.stroke();
+            }
+
+            const rad = (deg * Math.PI) / 180;
+
+            if (deg === 0) {
+                // KĄT ZEROWY (0°) - dwa ramiona pokrywające się na prawo
+                angleCtx.strokeStyle = '#38bdf8';
+                angleCtx.lineWidth = 5;
+                angleCtx.lineCap = 'round';
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx, cy);
+                angleCtx.lineTo(cx + len, cy);
+                angleCtx.stroke();
+
+                // Drugie ramię (nakładające się, nieco krótsze ze strzałką)
+                angleCtx.strokeStyle = '#34d399';
+                angleCtx.lineWidth = 2.5;
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx, cy);
+                angleCtx.lineTo(cx + len - 14, cy);
+                angleCtx.stroke();
+
+                // Grot strzałki na ramieniu
+                angleCtx.fillStyle = '#34d399';
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx + len - 10, cy);
+                angleCtx.lineTo(cx + len - 20, cy - 5);
+                angleCtx.lineTo(cx + len - 20, cy + 5);
+                angleCtx.closePath();
+                angleCtx.fill();
+
+                // Mały łuk symbolizujący brak rozwarcia (0°)
+                angleCtx.strokeStyle = '#fbbf24';
+                angleCtx.lineWidth = 2;
+                angleCtx.beginPath();
+                angleCtx.arc(cx, cy, 24, -0.18, 0.18);
+                angleCtx.stroke();
+            } else if (deg === 360) {
+                // KĄT PEŁNY (360°) - pełne koło z zaznaczonym obrotem
+                angleCtx.beginPath();
+                angleCtx.arc(cx, cy, 34, 0, Math.PI * 2);
+                angleCtx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+                angleCtx.fill();
+
+                angleCtx.strokeStyle = '#fbbf24';
+                angleCtx.lineWidth = 2.5;
+                angleCtx.beginPath();
+                angleCtx.arc(cx, cy, 30, 0, Math.PI * 1.92, true);
+                angleCtx.stroke();
+
+                // Strzałka na końcu łuku 360°
+                angleCtx.fillStyle = '#fbbf24';
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx + 30, cy + 2);
+                angleCtx.lineTo(cx + 25, cy + 10);
+                angleCtx.lineTo(cx + 35, cy + 9);
+                angleCtx.closePath();
+                angleCtx.fill();
+
+                // Ramiona pokrywające się
+                angleCtx.strokeStyle = '#38bdf8';
+                angleCtx.lineWidth = 3.5;
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx, cy);
+                angleCtx.lineTo(cx + len, cy);
+                angleCtx.stroke();
+            } else {
+                // KĄTY: OSTRY, PROSTY, ROZWARTY, PÓŁPEŁNY, WKLĘSŁY
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx, cy);
+                angleCtx.arc(cx, cy, needsFullCircle ? 32 : 42, 0, -rad, true);
+                angleCtx.closePath();
+                angleCtx.fillStyle = deg > 180 ? 'rgba(251, 146, 60, 0.25)' : 'rgba(56, 189, 248, 0.25)';
+                angleCtx.fill();
+
+                angleCtx.strokeStyle = '#fbbf24';
+                angleCtx.lineWidth = 2.5;
+                if (deg === 90) {
+                    angleCtx.strokeRect(cx, cy - 22, 22, 22);
+                    angleCtx.fillStyle = '#fbbf24';
+                    angleCtx.beginPath();
+                    angleCtx.arc(cx + 11, cy - 11, 2.5, 0, Math.PI * 2);
+                    angleCtx.fill();
+                } else {
+                    angleCtx.beginPath();
+                    angleCtx.arc(cx, cy, needsFullCircle ? 26 : 34, 0, -rad, true);
+                    angleCtx.stroke();
+                }
+
+                // Ramię poziome (prawe)
+                angleCtx.strokeStyle = '#38bdf8';
+                angleCtx.lineWidth = 3.5;
+                angleCtx.lineCap = 'round';
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx, cy);
+                angleCtx.lineTo(cx + len, cy);
+                angleCtx.stroke();
+
+                // Drugie ramię pod zadanym kątem
+                angleCtx.beginPath();
+                angleCtx.moveTo(cx, cy);
+                angleCtx.lineTo(cx + Math.cos(-rad) * len, cy + Math.sin(-rad) * len);
+                angleCtx.stroke();
+            }
+
+            // Wierzchołek kąta
+            angleCtx.fillStyle = '#ffffff';
+            angleCtx.beginPath();
+            angleCtx.arc(cx, cy, 5, 0, Math.PI * 2);
+            angleCtx.fill();
+
+            // Podpis miary kąta
+            angleCtx.fillStyle = '#fde047';
+            angleCtx.font = 'bold 15px Segoe UI, sans-serif';
+            const labelX = needsFullCircle ? cx + 44 : cx + 44;
+            const labelY = needsFullCircle ? cy - 24 : cy - 26;
+            angleCtx.fillText(`${deg}°`, labelX, labelY);
+
+            if (revealLabel) {
+                angleCtx.fillStyle = '#4ade80';
+                angleCtx.font = 'bold 13px Segoe UI, sans-serif';
+                angleCtx.fillText(`Kąt ${revealLabel}`, 12, 20);
+            }
+        }
+
+        function openPortalQuiz(portal) {
+            gameState.mode = 'QUIZ';
+            gameState.activeQuizPortal = portal;
+            gameState.quizAnsweredCorrectly = false;
+            keys.left = false;
+            keys.right = false;
+
+            sfx.portalEnter();
+
+            const qData = portal.questionData;
+            quizPortalBadge.textContent = `PORTAL EDUKACYJNY ${qData.portalNumber} / 7`;
+            quizQuestionText.textContent = qData.question;
+
+            drawAngleIllustration(qData.angleDeg, qData.typeKey, null);
+
+            quizFeedback.className = 'feedback-box hidden';
+            quizFeedback.textContent = '';
+            quizContinueBtn.classList.add('hidden');
+            quizOptionsContainer.innerHTML = '';
+
+            qData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-option-btn';
+                btn.textContent = optText;
+                btn.addEventListener('click', () => handleQuizAnswer(idx, btn));
+                quizOptionsContainer.appendChild(btn);
+            });
+
+            quizScreen.classList.remove('hidden');
+        }
+
+        function handleQuizAnswer(selectedIndex, btnElement) {
+            if (gameState.quizAnsweredCorrectly) return;
+
+            const portal = gameState.activeQuizPortal;
+            const qData = portal.questionData;
+
+            if (selectedIndex === qData.correctIndex) {
+                gameState.quizAnsweredCorrectly = true;
+                sfx.correct();
+
+                btnElement.classList.add('correct');
+                const allBtns = quizOptionsContainer.querySelectorAll('button');
+                allBtns.forEach(b => b.disabled = true);
+
+                drawAngleIllustration(qData.angleDeg, qData.typeKey, qData.baseName);
+
+                const nextOutfitName = OUTFITS[Math.min(OUTFITS.length - 1, gameState.portalsCleared + 1)].name;
+                quizFeedback.className = 'feedback-box feedback-success';
+                quizFeedback.innerHTML = `✅ <strong>Świetna robota!</strong> ${qData.explanation}<br><span style="color:#fde047;">+300 pkt i odblokowano nowy strój: <strong>${nextOutfitName}</strong>!</span>`;
+                quizContinueBtn.classList.remove('hidden');
+            } else {
+                sfx.wrong();
+                btnElement.classList.add('wrong');
+                btnElement.disabled = true;
+
+                quizFeedback.className = 'feedback-box feedback-error';
+                quizFeedback.innerHTML = `❌ <strong>To nie ten rodzaj kąta.</strong> Przyjrzyj się uważnie rysunkowi i spróbuj ponownie! (Nie tracisz punktów)`;
+            }
+        }
+
+        quizContinueBtn.addEventListener('click', () => {
+            if (!gameState.quizAnsweredCorrectly || !gameState.activeQuizPortal) return;
+
+            const portal = gameState.activeQuizPortal;
+            portal.cleared = true;
+            gameState.portalsCleared++;
+            gameState.outfitIndex = Math.min(OUTFITS.length - 1, gameState.portalsCleared);
+            gameState.score += 300;
+            gameState.transformFlash = 1.0;
+
+            player.jumpsRemaining = player.maxJumps;
+            player.vy = -340;
+
+            sfx.transform();
+            spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 50, '#fde047', 'ring');
+            addFloatingText(player.x + player.w / 2, player.y - 25, `NOWY STRÓJ: ${OUTFITS[gameState.outfitIndex].name}!`, "#fde047");
+
+            quizScreen.classList.add('hidden');
+            gameState.activeQuizPortal = null;
+            gameState.mode = 'PLAYING';
+            updateHUD();
+        });
+
+        // --- AKTUALIZACJA HUD ---
+        function updateHUD() {
+            document.getElementById('hud-height').textContent = `${gameState.maxHeightMeters} m`;
+            document.getElementById('hud-score').textContent = `${gameState.score}`;
+            document.getElementById('hud-portals').textContent = `${gameState.portalsCleared} / 7`;
+            document.getElementById('hud-outfit').textContent = OUTFITS[gameState.outfitIndex].name;
+
+            const jumpContainer = document.getElementById('hud-jumps');
+            const pips = jumpContainer.querySelectorAll('.jump-pip');
+            pips.forEach((pip, index) => {
+                if (index < player.jumpsRemaining) {
+                    pip.classList.add('active');
+                } else {
+                    pip.classList.remove('active');
+                }
+            });
+        }
+
+        // --- LOGIKA FIZYKI I AKTUALIZACJA GRY ---
+        function update(dt) {
+            gameState.time += dt;
+
+            // Aktualizacja śniegu w tle
+            snowflakes.forEach(s => {
+                s.y += s.speedY * dt;
+                s.x += (s.drift + Math.sin(gameState.time + s.y * 0.01) * 15) * dt;
+                if (s.y > height) {
+                    s.y = -5;
+                    s.x = Math.random() * width;
+                }
+                if (s.x < 0) s.x = width;
+                if (s.x > width) s.x = 0;
+            });
+
+            if (gameState.mode !== 'PLAYING') return;
+
+            if (gameState.transformFlash > 0) {
+                gameState.transformFlash = Math.max(0, gameState.transformFlash - dt * 1.6);
+            }
+
+            // Aktualizacja ruchomych i kruchych platform
+            platforms.forEach(p => {
+                if (p.type === 'moving' && p.vx !== 0) {
+                    const prevX = p.x;
+                    p.x += p.vx * dt;
+                    if (p.x < towerLeft + 8) {
+                        p.x = towerLeft + 8;
+                        p.vx = Math.abs(p.vx);
+                    } else if (p.x + p.w > towerRight - 8) {
+                        p.x = towerRight - 8 - p.w;
+                        p.vx = -Math.abs(p.vx);
+                    }
+                    // Przesuwanie gracza razem z ruchomą platformą, gdy na niej stoi
+                    if (player.isGrounded && player.standingPlatform === p) {
+                        player.x += (p.x - prevX);
+                    }
+                }
+
+                if (p.type === 'fragile') {
+                    if (p.crumbleTimer > 0 && !p.broken) {
+                        p.crumbleTimer += dt;
+                        if (p.crumbleTimer >= 0.75) {
+                            p.broken = true;
+                            p.respawnTimer = 3.2;
+                            sfx.crumble();
+                            spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 16, '#bae6fd', 'snow');
+                            if (player.standingPlatform === p) {
+                                player.isGrounded = false;
+                                player.standingPlatform = null;
+                            }
+                        }
+                    } else if (p.broken) {
+                        p.respawnTimer -= dt;
+                        if (p.respawnTimer <= 0) {
+                            p.broken = false;
+                            p.crumbleTimer = 0;
+                        }
+                    }
+                }
+            });
+
+            // Ruch poziomy gracza
+            if (keys.left) {
+                player.vx -= player.accel * dt;
+                player.facing = -1;
+            } else if (keys.right) {
+                player.vx += player.accel * dt;
+                player.facing = 1;
+            } else {
+                if (Math.abs(player.vx) < player.friction * dt) {
+                    player.vx = 0;
+                } else {
+                    player.vx -= Math.sign(player.vx) * player.friction * dt;
+                }
+            }
+
+            player.vx = Math.max(-player.speed, Math.min(player.speed, player.vx));
+
+            const prevBottom = player.y + player.h;
+
+            // Aktualizacja pozycji X i odbicie od ścian wieży (wall-bounce Icy Tower)
+            player.x += player.vx * dt;
+            if (player.x < towerLeft) {
+                player.x = towerLeft;
+                player.vx = Math.abs(player.vx) * 0.75;
+            } else if (player.x + player.w > towerRight) {
+                player.x = towerRight - player.w;
+                player.vx = -Math.abs(player.vx) * 0.75;
+            }
+
+            // Grawitacja i ruch pionowy
+            player.vy += player.gravity * dt;
+            player.vy = Math.min(player.vy, 960);
+            player.y += player.vy * dt;
+
+            // Animacja obrotu przy podwójnym skoku
+            if (player.isSpinning) {
+                player.spinAngle += dt * 14 * player.facing;
+                if (Math.abs(player.spinAngle) >= Math.PI * 2) {
+                    player.spinAngle = 0;
+                    player.isSpinning = false;
+                }
+            }
+
+            player.squashX += (1 - player.squashX) * Math.min(1, dt * 14);
+            player.squashY += (1 - player.squashY) * Math.min(1, dt * 14);
+
+            // Ślad ruchu w powietrzu
+            if (!player.isGrounded && Math.abs(player.vy) > 120) {
+                player.trail.push({
+                    x: player.x + player.w / 2,
+                    y: player.y + player.h / 2,
+                    alpha: 0.55,
+                    r: player.isSpinning ? 14 : 9
+                });
+            }
+            for (let i = player.trail.length - 1; i >= 0; i--) {
+                player.trail[i].alpha -= dt * 2.5;
+                if (player.trail[i].alpha <= 0) player.trail.splice(i, 1);
+            }
+
+            // Kolizje z platformami
+            player.isGrounded = false;
+            player.standingPlatform = null;
+            if (player.vy >= 0) {
+                const currBottom = player.y + player.h;
+                for (let i = 0; i < platforms.length; i++) {
+                    const p = platforms[i];
+                    if (p.broken) continue;
+
+                    if (player.x + player.w - 6 > p.x && player.x + 6 < p.x + p.w) {
+                        if (prevBottom <= p.y + 9 && currBottom >= p.y) {
+                            player.y = p.y - player.h;
+                            if (player.vy > 180) {
+                                player.squashX = 1.28;
+                                player.squashY = 0.74;
+                                sfx.land();
+                                spawnParticles(player.x + player.w / 2, p.y, 7, '#e0f2fe', 'snow');
+                            }
+                            player.vy = 0;
+                            player.isGrounded = true;
+                            player.standingPlatform = p;
+                            player.jumpsRemaining = player.maxJumps;
+                            player.isSpinning = false;
+                            player.spinAngle = 0;
+
+                            if (p.type === 'fragile' && p.crumbleTimer === 0) {
+                                p.crumbleTimer = 0.01;
+                            }
+
+                            if (!p.visited) {
+                                p.visited = true;
+                                const pts = p.type === 'summit' ? 750 : 30;
+                                gameState.score += pts;
+                                addFloatingText(player.x + player.w / 2, p.y - 18, `+${pts}`, "#7dd3fc");
+                            }
+
+                            if (p.type === 'summit' && gameState.portalsCleared >= 7) {
+                                triggerVictory();
+                            }
+
+                            updateHUD();
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Kolizja z Portalami Edukacyjnymi
+            for (let i = 0; i < portals.length; i++) {
+                const portal = portals[i];
+                if (!portal.cleared) {
+                    const hitX = player.x + player.w > portal.x && player.x < portal.x + portal.w;
+                    const hitY = player.y + player.h > portal.y + 10 && player.y < portal.y + portal.h - 10;
+                    if (hitX && hitY) {
+                        openPortalQuiz(portal);
+                        return;
+                    }
+                }
+            }
+
+            // Obliczanie aktualnej wysokości w metrach
+            const startY = height - 80 - player.h;
+            const currentMeters = Math.max(0, Math.floor((startY - player.y) / 22));
+            if (currentMeters > gameState.maxHeightMeters) {
+                const diff = currentMeters - gameState.maxHeightMeters;
+                gameState.maxHeightMeters = currentMeters;
+                gameState.score += diff * 2;
+                updateHUD();
+            }
+
+            // Płynne podążanie kamery za bohaterem
+            const desiredScreenY = height * 0.56;
+            const targetCam = Math.max(0, (height - 80 - player.h - player.y) - (height - 80 - desiredScreenY));
+            gameState.cameraY += (targetCam - gameState.cameraY) * Math.min(1, dt * 6.5);
+
+            // Aktualizacja cząsteczek
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vy += 220 * dt;
+                pt.life -= dt;
+                pt.alpha = Math.max(0, pt.life / pt.maxLife);
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            // Aktualizacja unoszących się napisów
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt;
+                ft.alpha = Math.max(0, ft.life);
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        function triggerVictory() {
+            gameState.mode = 'VICTORY';
+            sfx.victory();
+            document.getElementById('final-score').textContent = `${gameState.score} pkt`;
+            document.getElementById('final-height').textContent = `${gameState.maxHeightMeters} m`;
+            document.getElementById('victory-screen').classList.remove('hidden');
+            document.getElementById('touch-controls').classList.remove('game-running');
+        }
+
+        // --- RENDEROWANIE ŚWIATA 2.5D ---
+        function drawBackground() {
+            const altitudeRatio = Math.min(1, gameState.cameraY / 7200);
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+            skyGrad.addColorStop(0, altitudeRatio > 0.5 ? '#030614' : '#071936');
+            skyGrad.addColorStop(0.55, altitudeRatio > 0.7 ? '#091938' : '#0d2b52');
+            skyGrad.addColorStop(1, '#164273');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Zorza polarna
+            ctx.save();
+            for (let b = 0; b < 2; b++) {
+                ctx.beginPath();
+                const baseY = height * (0.18 + b * 0.12);
+                ctx.moveTo(0, baseY);
+                for (let x = 0; x <= width; x += 40) {
+                    const wave = Math.sin(x * 0.005 + gameState.time * 0.8 + b * 2) * 28;
+                    ctx.lineTo(x, baseY + wave);
+                }
+                ctx.lineTo(width, baseY + 90);
+                ctx.lineTo(0, baseY + 90);
+                ctx.closePath();
+
+                const auroraGrad = ctx.createLinearGradient(0, baseY - 20, 0, baseY + 85);
+                auroraGrad.addColorStop(0, 'rgba(46, 229, 157, 0)');
+                auroraGrad.addColorStop(0.5, b === 0 ? 'rgba(46, 229, 157, 0.14)' : 'rgba(56, 189, 248, 0.12)');
+                auroraGrad.addColorStop(1, 'rgba(46, 229, 157, 0)');
+                ctx.fillStyle = auroraGrad;
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Odległe góry
+            const mountainOffset = (gameState.cameraY * 0.1) % 300;
+            ctx.fillStyle = '#0a203d';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(0, height * 0.65 + mountainOffset * 0.3);
+            ctx.lineTo(width * 0.22, height * 0.48 + mountainOffset * 0.3);
+            ctx.lineTo(width * 0.45, height * 0.68 + mountainOffset * 0.3);
+            ctx.lineTo(width * 0.75, height * 0.44 + mountainOffset * 0.3);
+            ctx.lineTo(width, height * 0.62 + mountainOffset * 0.3);
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Wnętrze poszerzonej Lodowej Wieży
+            const towerBgGrad = ctx.createLinearGradient(towerLeft, 0, towerRight, 0);
+            towerBgGrad.addColorStop(0, '#07182e');
+            towerBgGrad.addColorStop(0.12, '#0e2c52');
+            towerBgGrad.addColorStop(0.5, '#133966');
+            towerBgGrad.addColorStop(0.88, '#0e2c52');
+            towerBgGrad.addColorStop(1, '#07182e');
+            ctx.fillStyle = towerBgGrad;
+            ctx.fillRect(towerLeft, 0, towerWidth, height);
+
+            // Lodowe bloki w tle wieży
+            const brickH = 64;
+            const brickW = 96;
+            const parallaxY = (gameState.cameraY * 0.65) % (brickH * 2);
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
+            ctx.lineWidth = 1.5;
+
+            for (let y = -brickH * 2 + parallaxY; y < height + brickH; y += brickH) {
+                const rowIdx = Math.floor((y - parallaxY) / brickH);
+                const shiftX = (rowIdx % 2 === 0) ? 0 : brickW / 2;
+                ctx.beginPath();
+                ctx.moveTo(towerLeft, y);
+                ctx.lineTo(towerRight, y);
+                ctx.stroke();
+
+                for (let x = towerLeft + shiftX; x < towerRight; x += brickW) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x, y + brickH);
+                    ctx.stroke();
+                }
+            }
+
+            // Boczne ściany / filary 3D wieży
+            const wallW = 16;
+            const leftWallGrad = ctx.createLinearGradient(towerLeft - wallW, 0, towerLeft + 4, 0);
+            leftWallGrad.addColorStop(0, '#1e4e79');
+            leftWallGrad.addColorStop(0.5, '#7dd3fc');
+            leftWallGrad.addColorStop(1, '#0284c7');
+            ctx.fillStyle = leftWallGrad;
+            ctx.fillRect(towerLeft - wallW, 0, wallW, height);
+
+            const rightWallGrad = ctx.createLinearGradient(towerRight - 4, 0, towerRight + wallW, 0);
+            rightWallGrad.addColorStop(0, '#0284c7');
+            rightWallGrad.addColorStop(0.5, '#7dd3fc');
+            rightWallGrad.addColorStop(1, '#1e4e79');
+            ctx.fillStyle = rightWallGrad;
+            ctx.fillRect(towerRight, 0, wallW, height);
+
+            // Padający śnieg
+            snowflakes.forEach(s => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawPlatforms() {
+            platforms.forEach(p => {
+                if (p.broken) return;
+                const screenY = p.y + gameState.cameraY;
+                if (screenY < -60 || screenY > height + 60) return;
+
+                ctx.save();
+                const depth3D = 8;
+
+                // Drżenie kruchej platformy przed rozpadem
+                let shakeX = 0;
+                if (p.type === 'fragile' && p.crumbleTimer > 0) {
+                    shakeX = Math.sin(gameState.time * 55) * 4;
+                    ctx.globalAlpha = Math.max(0.35, 1 - p.crumbleTimer * 0.8);
+                }
+
+                const drawX = p.x + shakeX;
+
+                if (p.type === 'summit') {
+                    ctx.fillStyle = '#b45309';
+                    ctx.fillRect(drawX, screenY + depth3D, p.w, p.h);
+
+                    const grad = ctx.createLinearGradient(drawX, screenY, drawX, screenY + p.h);
+                    grad.addColorStop(0, '#fef08a');
+                    grad.addColorStop(0.5, '#f59e0b');
+                    grad.addColorStop(1, '#d97706');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.roundRect(drawX, screenY, p.w, p.h, 8);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 14px Segoe UI, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('👑 SZCZYT WIEŻY KĄTÓW 👑', drawX + p.w / 2, screenY + 24);
+                } else {
+                    // Dolna bryła 3D zależna od rodzaju platformy
+                    if (p.type === 'checkpoint') ctx.fillStyle = '#1d4ed8';
+                    else if (p.type === 'moving') ctx.fillStyle = '#0f766e';
+                    else if (p.type === 'fragile') ctx.fillStyle = '#64748b';
+                    else ctx.fillStyle = '#0369a1';
+
+                    ctx.beginPath();
+                    ctx.roundRect(drawX, screenY + 4, p.w, p.h, 8);
+                    ctx.fill();
+
+                    // Główna powierzchnia
+                    const iceGrad = ctx.createLinearGradient(drawX, screenY, drawX, screenY + p.h);
+                    if (p.type === 'checkpoint') {
+                        iceGrad.addColorStop(0, '#e0e7ff');
+                        iceGrad.addColorStop(0.4, '#818cf8');
+                        iceGrad.addColorStop(1, '#4338ca');
+                    } else if (p.type === 'moving') {
+                        iceGrad.addColorStop(0, '#ccfbf1');
+                        iceGrad.addColorStop(0.4, '#2dd4bf');
+                        iceGrad.addColorStop(1, '#0d9488');
+                    } else if (p.type === 'fragile') {
+                        iceGrad.addColorStop(0, '#f8fafc');
+                        iceGrad.addColorStop(0.5, '#cbd5e1');
+                        iceGrad.addColorStop(1, '#94a3b8');
+                    } else {
+                        iceGrad.addColorStop(0, '#ffffff');
+                        iceGrad.addColorStop(0.35, '#bae6fd');
+                        iceGrad.addColorStop(1, '#38bdf8');
+                    }
+
+                    ctx.fillStyle = iceGrad;
+                    ctx.beginPath();
+                    ctx.roundRect(drawX, screenY, p.w, p.h - 2, 8);
+                    ctx.fill();
+
+                    // Śnieżna czapa lub wzór pęknięć dla kruchej platformy
+                    if (p.type === 'fragile') {
+                        ctx.strokeStyle = '#475569';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(drawX + p.w * 0.28, screenY + 2);
+                        ctx.lineTo(drawX + p.w * 0.35, screenY + 11);
+                        ctx.lineTo(drawX + p.w * 0.25, screenY + 19);
+                        ctx.moveTo(drawX + p.w * 0.72, screenY + 2);
+                        ctx.lineTo(drawX + p.w * 0.65, screenY + 12);
+                        ctx.stroke();
+                    } else {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.roundRect(drawX + 2, screenY, p.w - 4, 6, [6, 6, 2, 2]);
+                        ctx.fill();
+                    }
+
+                    // Ozdobne sople lub silniczki ruchomej platformy
+                    if (p.type === 'moving') {
+                        ctx.fillStyle = '#fde047';
+                        ctx.beginPath();
+                        ctx.arc(drawX + 10, screenY + p.h / 2, 3.5, 0, Math.PI * 2);
+                        ctx.arc(drawX + p.w - 10, screenY + p.h / 2, 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (p.type !== 'fragile') {
+                        ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
+                        for (let ix = drawX + 16; ix < drawX + p.w - 16; ix += 28) {
+                            const icicleH = 6 + ((ix * 7) % 8);
+                            ctx.beginPath();
+                            ctx.moveTo(ix - 4, screenY + p.h + 2);
+                            ctx.lineTo(ix + 4, screenY + p.h + 2);
+                            ctx.lineTo(ix, screenY + p.h + 2 + icicleH);
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+                    }
+                }
+                ctx.restore();
+            });
+        }
+
+        function drawPortals() {
+            portals.forEach(portal => {
+                const screenY = portal.y + gameState.cameraY;
+                if (screenY < -140 || screenY > height + 140) return;
+
+                ctx.save();
+                const qData = portal.questionData;
+                // Ruchomy rdzeń portalu wędrujący dynamicznie w poziomie wewnątrz bariery
+                const dynamicOffset = Math.sin(gameState.time * portal.coreSpeed + portal.corePhase) * (portal.w * 0.34);
+                const centerX = portal.x + portal.w / 2 + dynamicOffset;
+                const centerY = screenY + portal.h / 2 + Math.cos(gameState.time * 2.5 + portal.index) * 4;
+                const pulse = Math.sin(gameState.time * 4 + portal.pulse) * 0.15 + 0.85;
+
+                if (!portal.cleared) {
+                    // Falująca bariera energetyczna
+                    const barrierGrad = ctx.createLinearGradient(portal.x, screenY, portal.x + portal.w, screenY + portal.h);
+                    barrierGrad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+                    barrierGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.32)');
+                    barrierGrad.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+                    ctx.fillStyle = barrierGrad;
+                    ctx.fillRect(portal.x, screenY, portal.w, portal.h);
+
+                    // Faliste linie energii
+                    ctx.strokeStyle = qData.color;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    for (let x = portal.x; x <= portal.x + portal.w; x += 16) {
+                        const wave = Math.sin(x * 0.03 + gameState.time * 6) * 5;
+                        if (x === portal.x) ctx.moveTo(x, screenY + 8 + wave);
+                        else ctx.lineTo(x, screenY + 8 + wave);
+                    }
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    for (let x = portal.x; x <= portal.x + portal.w; x += 16) {
+                        const wave = Math.cos(x * 0.03 - gameState.time * 6) * 5;
+                        if (x === portal.x) ctx.moveTo(x, screenY + portal.h - 8 + wave);
+                        else ctx.lineTo(x, screenY + portal.h - 8 + wave);
+                    }
+                    ctx.stroke();
+
+                    // Ruchomy wirujący rdzeń portalu
+                    ctx.translate(centerX, centerY);
+                    ctx.shadowColor = qData.color;
+                    ctx.shadowBlur = 24 * pulse;
+
+                    for (let r = 0; r < 3; r++) {
+                        ctx.save();
+                        ctx.rotate(gameState.time * (r % 2 === 0 ? 2.1 : -2.5) + r);
+                        ctx.strokeStyle = r === 0 ? '#ffffff' : qData.color;
+                        ctx.lineWidth = 3.2 - r * 0.5;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, (30 - r * 6) * pulse, 0, Math.PI * 1.5);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // Dynamiczny symbol tajemnicy kąta
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 15px Segoe UI, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`∠ ?°`, 0, 0);
+
+                    ctx.fillStyle = '#fef08a';
+                    ctx.font = 'bold 12px Segoe UI, sans-serif';
+                    ctx.fillText(`PORTAL ${qData.portalNumber}/7 – ZAGADKA KĄTÓW`, 0, -46);
+                } else {
+                    ctx.fillStyle = 'rgba(34, 197, 94, 0.12)';
+                    ctx.fillRect(portal.x, screenY, portal.w, portal.h);
+
+                    ctx.fillStyle = '#86efac';
+                    ctx.font = 'bold 13px Segoe UI, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`✅ PORTAL ${qData.portalNumber}/7 ZALICZONY (Kąt ${qData.baseName} ${qData.angleDeg}°)`, portal.x + portal.w / 2, screenY + portal.h / 2);
+                }
+
+                ctx.restore();
+            });
+        }
+
+        function drawPlayer() {
+            const screenX = player.x + player.w / 2;
+            const screenY = player.y + player.h / 2 + gameState.cameraY;
+
+            // Ślad ruchu za bohaterem
+            player.trail.forEach(t => {
+                ctx.fillStyle = `rgba(125, 211, 252, ${t.alpha * 0.45})`;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y + gameState.cameraY, t.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.save();
+            ctx.translate(screenX, screenY);
+
+            // Błysk przemiany stroju
+            if (gameState.transformFlash > 0) {
+                ctx.fillStyle = `rgba(254, 240, 138, ${gameState.transformFlash * 0.75})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, 68 * (1.2 - gameState.transformFlash * 0.5), 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.rotate(player.spinAngle);
+            ctx.scale(player.facing * player.squashX, player.squashY);
+
+            const outfit = OUTFITS[gameState.outfitIndex];
+            const idx = gameState.outfitIndex;
+
+            // Aura dla wyższych strojów (5: Czarodziej, 6: Cyber-Rycerz, 7: Wielki Mistrz Kątów)
+            if (idx >= 5) {
+                const auraGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, 38);
+                auraGrad.addColorStop(0, idx === 7 ? 'rgba(250, 204, 21, 0.48)' : (idx === 6 ? 'rgba(45, 212, 191, 0.42)' : 'rgba(129, 140, 248, 0.42)'));
+                auraGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = auraGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 38, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // --- ELEMENTY TYLNE STROJU ---
+            if (idx === 1) {
+                // Narciarz - narty na plecach
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-8, -22);
+                ctx.lineTo(-14, 18);
+                ctx.stroke();
+            } else if (idx === 2) {
+                // Astronauta - plecak odrzutowy
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.roundRect(-18, -10, 9, 22, 4);
+                ctx.fill();
+            } else if (idx === 3) {
+                // Ninja - katana + opaska
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-6, -16);
+                ctx.lineTo(-18, 12);
+                ctx.stroke();
+
+                const wave = Math.sin(gameState.time * 12) * 4;
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-8, -14);
+                ctx.quadraticCurveTo(-18, -14 + wave, -24, -8 - wave);
+                ctx.stroke();
+            } else if (idx === 4) {
+                // Wiking Mrozu - futrzany płaszcz
+                ctx.fillStyle = '#78350f';
+                ctx.beginPath();
+                ctx.moveTo(-6, -8);
+                ctx.lineTo(-20, 16);
+                ctx.lineTo(-6, 18);
+                ctx.closePath();
+                ctx.fill();
+            } else if (idx === 6) {
+                // Cyber-Rycerz - energetyczne skrzydła
+                ctx.strokeStyle = '#2dd4bf';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-10, -4);
+                ctx.lineTo(-25, -14);
+                ctx.lineTo(-20, 4);
+                ctx.stroke();
+            } else if (idx === 7) {
+                // Wielki Mistrz Kątów - królewska peleryna
+                const capeWave = Math.sin(gameState.time * 8) * 3;
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(-6, -8);
+                ctx.lineTo(-22, 18 + capeWave);
+                ctx.lineTo(-6, 20);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // --- NOGI ---
+            const walkCycle = player.isGrounded && Math.abs(player.vx) > 20 ? Math.sin(gameState.time * 18) * 5 : 0;
+            ctx.fillStyle = idx === 2 ? '#e2e8f0' : (idx === 3 ? '#0f172a' : '#1e293b');
+            ctx.beginPath();
+            ctx.roundRect(-10 + walkCycle, 12, 8, 12, 4);
+            ctx.roundRect(2 - walkCycle, 12, 8, 12, 4);
+            ctx.fill();
+
+            // --- TUŁÓW ---
+            ctx.fillStyle = outfit.primary;
+            ctx.beginPath();
+            ctx.roundRect(-13, -8, 26, 23, 8);
+            ctx.fill();
+
+            // Detale tułowia
+            if (idx === 0) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(-13, -8, 26, 5);
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(-13, 6, 26, 4);
+            } else if (idx === 1) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-13, -2, 26, 4);
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(-13, 4, 26, 4);
+            } else if (idx === 2) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(-4, -3, 10, 7);
+            } else if (idx === 3) {
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-13, 4, 26, 4);
+            } else if (idx === 4) {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.arc(3, 3, 6, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (idx === 5) {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(4, 2, 2.5, 0, Math.PI * 2);
+                ctx.arc(-4, 8, 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (idx === 6) {
+                ctx.fillStyle = '#f472b6';
+                ctx.fillRect(-4, -2, 10, 8);
+            } else if (idx === 7) {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(6, -2);
+                ctx.lineTo(-2, 5);
+                ctx.lineTo(7, 5);
+                ctx.stroke();
+            }
+
+            // --- GŁOWA ---
+            ctx.fillStyle = (idx === 3 || idx === 6) ? '#1e293b' : '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(0, -15, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Oczy / wizjer
+            if (idx === 6) {
+                ctx.fillStyle = '#2dd4bf';
+                ctx.fillRect(0, -18, 11, 5);
+            } else {
+                ctx.fillStyle = idx === 3 ? '#ffffff' : '#0f172a';
+                ctx.beginPath();
+                ctx.arc(5, -15, 2.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // --- NAKRYCIE GŁOWY / HEŁM ---
+            if (idx === 0) {
+                ctx.fillStyle = '#0284c7';
+                ctx.beginPath();
+                ctx.arc(0, -18, 12.5, Math.PI, 0);
+                ctx.fill();
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.roundRect(1, -23, 10, 6, 3);
+                ctx.fill();
+            } else if (idx === 1) {
+                // Narciarz - czapka z pomponem i gogle narciarskie
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.arc(0, -18, 12.5, Math.PI, 0);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-2, -31, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.roundRect(0, -21, 12, 6, 3);
+                ctx.fill();
+            } else if (idx === 2) {
+                // Astronauta
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, -15, 14.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+                ctx.beginPath();
+                ctx.arc(2, -15, 13, -0.8, 0.8);
+                ctx.fill();
+            } else if (idx === 3) {
+                // Ninja
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-12, -21, 24, 4.5);
+            } else if (idx === 4) {
+                // Wiking Mrozu - hełm z rogami
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.arc(0, -18, 12.5, Math.PI, 0);
+                ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.moveTo(-6, -24);
+                ctx.lineTo(-14, -34);
+                ctx.lineTo(-2, -26);
+                ctx.moveTo(6, -24);
+                ctx.lineTo(14, -34);
+                ctx.lineTo(2, -26);
+                ctx.fill();
+            } else if (idx === 5) {
+                // Czarodziej
+                ctx.fillStyle = '#312e81';
+                ctx.beginPath();
+                ctx.moveTo(-16, -22);
+                ctx.lineTo(16, -22);
+                ctx.lineTo(-2, -44);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(-13, -24, 26, 3);
+            } else if (idx === 6) {
+                // Cyber-Rycerz - pióropusz energetyczny
+                ctx.fillStyle = '#f472b6';
+                ctx.beginPath();
+                ctx.moveTo(-4, -27);
+                ctx.lineTo(-14, -36);
+                ctx.lineTo(4, -27);
+                ctx.closePath();
+                ctx.fill();
+            } else if (idx === 7) {
+                // Wielki Mistrz Kątów - korona
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.moveTo(-11, -23);
+                ctx.lineTo(-11, -33);
+                ctx.lineTo(-4, -27);
+                ctx.lineTo(0, -36);
+                ctx.lineTo(4, -27);
+                ctx.lineTo(11, -33);
+                ctx.lineTo(11, -23);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+
+            // Unoszące się symbole kątów wokół Wielkiego Mistrza Kątów (indeks 7)
+            if (gameState.outfitIndex === 7) {
+                const symbols = ['0°', '90°', '180°', '360°'];
+                ctx.save();
+                ctx.font = 'bold 12px Segoe UI, sans-serif';
+                ctx.fillStyle = '#fef08a';
+                ctx.textAlign = 'center';
+                symbols.forEach((sym, i) => {
+                    const ang = gameState.time * 2.2 + (i * Math.PI) / 2;
+                    const sx = screenX + Math.cos(ang) * 36;
+                    const sy = screenY + Math.sin(ang) * 28;
+                    ctx.fillText(sym, sx, sy);
+                });
+                ctx.restore();
+            }
+        }
+
+        function drawParticlesAndTexts() {
+            particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.globalAlpha = pt.alpha;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y + gameState.cameraY, pt.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = ft.alpha;
+                ctx.font = 'bold 16px Segoe UI, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#041226';
+                ctx.fillText(ft.text, ft.x + 1, ft.y + gameState.cameraY + 1);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y + gameState.cameraY);
+                ctx.restore();
+            });
+        }
+
+        // --- GŁÓWNA PĘTLA GRY ---
+        let lastTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            update(dt);
+
+            drawBackground();
+            drawPlatforms();
+            drawPortals();
+            drawPlayer();
+            drawParticlesAndTexts();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- OBSŁUGA PRZYCISKÓW INTERFEJSU ---
+        document.getElementById('start-btn').addEventListener('click', () => {
+            sfx.init();
+            sfx.startMusic();
+            initWorld();
+            gameState.mode = 'PLAYING';
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('touch-controls').classList.add('game-running');
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            sfx.init();
+            sfx.startMusic();
+            initWorld();
+            gameState.mode = 'PLAYING';
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('touch-controls').classList.add('game-running');
+        });
+
+        document.getElementById('music-btn').addEventListener('click', (e) => {
+            sfx.init();
+            const isMusicMuted = sfx.toggleMusic();
+            e.target.textContent = isMusicMuted ? '🎵❌' : '🎵';
+        });
+
+        document.getElementById('sound-btn').addEventListener('click', (e) => {
+            sfx.init();
+            const isMuted = sfx.toggleMute();
+            e.target.textContent = isMuted ? '🔇' : '🔊';
+        });
+
+        // Start pętli renderowania (na ekranie startowym w tle widać już żywą lodową wieżę!)
+        function bootGame() {
+            resizeCanvas();
+            initWorld();
+            requestAnimationFrame(gameLoop);
+        }
+
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            bootGame();
+        } else {
+            window.addEventListener('DOMContentLoaded', bootGame);
+            window.addEventListener('load', bootGame);
+        }
+    </script>
+</body>
+</html>
