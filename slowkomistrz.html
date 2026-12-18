@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="pl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Słówkomistrz 🚀 | Nauka angielskiego</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            purple: '#7C3AED',
+                            teal: '#14B8A6',
+                            amber: '#F59E0B',
+                            rose: '#F43F5E',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* Niestandardowe style dla animacji 3D i efektów dotykowych */
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 3D Flashcard Flip */
+        .perspective {
+            perspective: 1200px;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+        .card-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1.75rem;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Delikatne animacje interakcji */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.28s ease-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(12px) scale(0.95); }
+            20% { opacity: 1; transform: translateY(0) scale(1); }
+            80% { opacity: 1; transform: translateY(-8px) scale(1); }
+            100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+        }
+        .toast-anim {
+            animation: floatUp 1.5s ease-out forwards;
+        }
+
+        /* Płynny pasek przewijania dla kategorii */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Przyciski 3D dla lepszego odczucia kliknięcia */
+        .btn-3d {
+            transition: all 0.1s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- GÓRNY PASEK NAWIGACJI I STATYSTYK -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Logo -->
+            <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+                <span class="text-2xl sm:text-3xl">🚀</span>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-violet-600 to-teal-500 bg-clip-text text-transparent leading-tight">
+                        Słówkomistrz
+                    </h1>
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:block">Angielski krok po kroku</p>
+                </div>
+            </div>
+
+            <!-- Statystyki (XP i Passa) -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-1.5 bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-3 py-1.5 rounded-full font-bold text-sm shadow-sm" title="Twoje punkty doświadczenia">
+                    <span>⚡</span>
+                    <span id="xp-display">0</span>
+                    <span class="hidden sm:inline text-xs font-semibold">XP</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 px-3 py-1.5 rounded-full font-bold text-sm shadow-sm" title="Twoja passa poprawnych odpowiedzi">
+                    <span>🔥</span>
+                    <span id="streak-display">0</span>
+                </div>
+                <!-- Przełącznik motywu -->
+                <button id="theme-toggle" onclick="toggleTheme()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Przełącz motyw jasny/ciemny" aria-label="Zmień motyw">
+                    <span id="theme-icon" class="text-lg">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- GŁÓWNA ZAWARTOŚĆ -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 flex flex-col gap-5">
+
+        <!-- EKRAN 1: WYBÓR KATEGORII I TRYBU -->
+        <section id="setup-screen" class="flex flex-col gap-6">
+            <!-- Zakładki wyboru poziomu -->
+            <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex gap-1.5">
+                <button onclick="setMode('flashcards')" id="tab-flashcards" class="flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-violet-600 text-white shadow-md">
+                    <span>🗂️</span> Poziom 1: Fiszki
+                </button>
+                <button onclick="setMode('scramble')" id="tab-scramble" class="flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span>🔤</span> Poziom 2: Rozsypanka
+                </button>
+            </div>
+
+            <!-- Wybór długości sesji (przyjazne dla ADHD) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">⏱️</span>
+                    <span class="font-bold text-sm sm:text-base">Długość sesji:</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="setSessionLength(10)" id="len-10" class="px-4 py-2 rounded-xl font-bold text-sm transition bg-teal-500 text-white shadow-sm">
+                        Szybka (10 słówek)
+                    </button>
+                    <button onclick="setSessionLength(0)" id="len-all" class="px-4 py-2 rounded-xl font-bold text-sm transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                        Cały zestaw
+                    </button>
+                </div>
+            </div>
+
+            <!-- Siatka kategorii -->
+            <div>
+                <h2 class="text-base font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 px-1">
+                    Wybierz temat:
+                </h2>
+                <div id="categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <!-- Kafelki kategorii generowane przez JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- EKRAN 2: NAUKA (FISZKI LUB ROZSYPANKA) -->
+        <section id="study-screen" class="hidden flex-col gap-5">
+            <!-- Górny pasek sesji: Powrót + Przełącznik trybu + Postęp -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <button onclick="goHome()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm">
+                    ⬅️ Tematy
+                </button>
+                <div id="current-category-badge" class="px-3.5 py-1.5 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 font-bold text-xs sm:text-sm">
+                    Kategoria
+                </div>
+                <div class="text-sm font-bold text-slate-600 dark:text-slate-300">
+                    <span id="progress-current">1</span> / <span id="progress-total">10</span>
+                </div>
+            </div>
+
+            <!-- Pasek postępu -->
+            <div class="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-violet-500 via-teal-400 to-amber-400 transition-all duration-500 rounded-full" style="width: 10%"></div>
+            </div>
+
+            <!-- Szybkie przełączanie między Poziomem 1 a Poziomem 2 w trakcie nauki -->
+            <div class="flex justify-center gap-2">
+                <button onclick="switchModeMidSession('flashcards')" id="mid-tab-flashcards" class="px-4 py-1.5 rounded-full text-xs font-bold transition bg-violet-600 text-white">
+                    🗂️ Fiszki
+                </button>
+                <button onclick="switchModeMidSession('scramble')" id="mid-tab-scramble" class="px-4 py-1.5 rounded-full text-xs font-bold transition bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    🔤 Rozsypanka
+                </button>
+            </div>
+
+            <!-- WIDOK POZIOM 1: FISZKI -->
+            <div id="flashcards-view" class="flex flex-col items-center gap-6 mt-1">
+                <div class="w-full max-w-lg h-72 sm:h-80 perspective cursor-pointer" onclick="flipCard()" id="flashcard-container">
+                    <div class="card-inner">
+                        <!-- Przód (Polski) -->
+                        <div class="card-face bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 shadow-xl p-6 text-center">
+                            <span id="fc-icon" class="text-5xl mb-3">👕</span>
+                            <span class="text-xs font-bold uppercase tracking-widest text-violet-500 mb-2">Po polsku</span>
+                            <div id="fc-pl" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-snug">
+                                czapka (z daszkiem)
+                            </div>
+                            <p class="mt-6 text-xs font-medium text-slate-400 flex items-center gap-1">
+                                <span>👆</span> Kliknij lub wciśnij <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-slate-500 font-sans">Spacja</kbd>, aby obrócić
+                            </p>
+                        </div>
+
+                        <!-- Tył (Angielski) -->
+                        <div class="card-face card-back bg-gradient-to-br from-violet-600 to-indigo-700 text-white shadow-xl p-6 text-center">
+                            <span class="text-xs font-bold uppercase tracking-widest text-violet-200 mb-2">Po angielsku</span>
+                            <div id="fc-en" class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-5 leading-snug">
+                                cap
+                            </div>
+                            <button onclick="event.stopPropagation(); speakCurrentWord();" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition font-bold text-sm backdrop-blur-sm border border-white/25">
+                                <span class="text-xl">🔊</span> Posłuchaj wymowy
+                            </button>
+                            <p class="mt-5 text-xs text-violet-200" id="fc-pl-hint">czapka (z daszkiem)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Przyciski samooceny -->
+                <div class="w-full max-w-lg grid grid-cols-2 gap-3 sm:gap-4">
+                    <button onclick="handleFlashcardAnswer(false)" class="btn-3d py-4 px-4 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 border-b-4 border-amber-300 dark:border-amber-700 font-extrabold text-sm sm:text-base hover:bg-amber-200 dark:hover:bg-amber-900/60 flex flex-col items-center gap-1">
+                        <span>🔁 Jeszcze ćwiczę</span>
+                        <span class="text-[11px] font-medium opacity-80">wróci później</span>
+                    </button>
+                    <button onclick="handleFlashcardAnswer(true)" class="btn-3d py-4 px-4 rounded-2xl bg-teal-500 text-white border-b-4 border-teal-700 font-extrabold text-sm sm:text-base hover:bg-teal-600 flex flex-col items-center gap-1 shadow-md">
+                        <span>✅ Umiem!</span>
+                        <span class="text-[11px] font-medium text-teal-100">+10 XP</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- WIDOK POZIOM 2: ROZSYPANKA LITEROWA -->
+            <div id="scramble-view" class="hidden flex-col items-center gap-5 w-full max-w-2xl mx-auto">
+                <!-- Karta z pytaniem -->
+                <div class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-md text-center">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span id="sc-icon" class="text-3xl">👕</span>
+                        <span class="text-xs font-bold uppercase tracking-widest text-teal-600 dark:text-teal-400">Ułóż po angielsku</span>
+                    </div>
+                    <div id="sc-pl" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-4">
+                        bluza z kapturem
+                    </div>
+                    <button onclick="speakCurrentWord()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 hover:bg-violet-200 dark:hover:bg-violet-900/60 transition font-bold text-sm">
+                        <span>🔊</span> Podpowiedź dźwiękowa
+                    </button>
+                </div>
+
+                <!-- Pola odpowiedzi (automatycznie grupują spacje i znaki interpunkcyjne) -->
+                <div id="scramble-answer-slots" class="w-full min-h-[76px] p-4 rounded-2xl bg-slate-100 dark:bg-slate-900/60 border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-wrap items-center justify-center gap-y-3 gap-x-4">
+                    <!-- Sloty generowane przez JS -->
+                </div>
+
+                <!-- Komunikat zwrotny (łagodna wskazówka lub gratulacje) -->
+                <div id="scramble-feedback" class="h-6 text-sm font-bold text-center"></div>
+
+                <!-- Kafelki z pomieszanymi literami -->
+                <div id="scramble-letter-bank" class="w-full flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 min-h-[60px]">
+                    <!-- Kafelki generowane przez JS -->
+                </div>
+
+                <!-- Przyciski akcji -->
+                <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-1">
+                    <button onclick="giveScrambleHint()" class="btn-3d py-3 px-3 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold text-sm border-b-4 border-amber-300 dark:border-amber-700 hover:bg-amber-200 transition">
+                        💡 Podpowiedź
+                    </button>
+                    <button onclick="reshuffleScrambleBank()" class="btn-3d py-3 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm border-b-4 border-slate-300 dark:border-slate-700 hover:bg-slate-300 transition">
+                        🔀 Wymieszaj
+                    </button>
+                    <button onclick="clearScrambleAnswer()" class="btn-3d py-3 px-3 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-200 font-bold text-sm border-b-4 border-rose-300 dark:border-rose-700 hover:bg-rose-200 transition">
+                        🧹 Wyczyść
+                    </button>
+                    <button onclick="checkScrambleAnswer()" class="btn-3d py-3 px-3 rounded-xl bg-teal-500 text-white font-bold text-sm border-b-4 border-teal-700 hover:bg-teal-600 transition shadow-md">
+                        ✨ Sprawdź
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EKRAN 3: PODSUMOWANIE SESJI -->
+        <section id="summary-screen" class="hidden flex-col items-center justify-center text-center gap-6 py-8">
+            <div class="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md w-full shadow-xl flex flex-col items-center gap-4">
+                <div class="text-6xl animate-bounce">🏆</div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-violet-600 to-teal-500 bg-clip-text text-transparent">
+                    Brawo, Mistrzu!
+                </h2>
+                <p class="text-slate-500 dark:text-slate-400 font-medium">
+                    Ukończyłeś całą sesję. Twój mózg właśnie dostał świetny trening!
+                </p>
+
+                <div class="grid grid-cols-2 gap-3 w-full my-2">
+                    <div class="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-2xl border border-amber-200 dark:border-amber-800">
+                        <div class="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase">Zdobyte XP</div>
+                        <div class="text-2xl font-extrabold text-amber-700 dark:text-amber-300">+<span id="sum-xp">0</span></div>
+                    </div>
+                    <div class="bg-teal-50 dark:bg-teal-900/20 p-4 rounded-2xl border border-teal-200 dark:border-teal-800">
+                        <div class="text-xs font-bold text-teal-600 dark:text-teal-400 uppercase">Czas nauki</div>
+                        <div class="text-2xl font-extrabold text-teal-700 dark:text-teal-300" id="sum-time">0:00</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col w-full gap-2.5 mt-2">
+                    <button onclick="restartSession()" class="btn-3d w-full py-3.5 rounded-2xl bg-violet-600 text-white font-extrabold text-base border-b-4 border-violet-800 hover:bg-violet-700 shadow-md">
+                        🔄 Zagraj jeszcze raz
+                    </button>
+                    <button onclick="goHome()" class="w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                        🏠 Wybierz inny temat
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pływający komunikat motywacyjny (Dopamine Toast) -->
+    <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <script>
+        // ============================================================
+        // BAZA SŁÓWEK (Dokładnie wg listy użytkownika)
+        // ============================================================
+        const CATEGORIES = [
+            {
+                id: 'mix',
+                name: 'Wszystkie (Mix)',
+                icon: '🎲',
+                color: 'from-violet-500 to-fuchsia-500',
+                badge: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-300',
+                words: [] // wypełniane automatycznie
+            },
+            {
+                id: 'clothes',
+                name: 'Ubrania (Clothes)',
+                icon: '👕',
+                color: 'from-sky-500 to-blue-600',
+                badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
+                words: [
+                    { en: 'cap', pl: 'czapka (z daszkiem)' },
+                    { en: 'dress', pl: 'sukienka' },
+                    { en: 'hoodie', pl: 'bluza z kapturem' },
+                    { en: 'jacket', pl: 'kurtka, marynarka' },
+                    { en: 'jeans', pl: 'dżinsy' },
+                    { en: 'jumper', pl: 'sweter' },
+                    { en: 'shirt', pl: 'koszula' },
+                    { en: 'shoes', pl: 'buty' },
+                    { en: 'shorts', pl: 'szorty, krótkie spodenki' },
+                    { en: 'skirt', pl: 'spódnica' },
+                    { en: 'socks', pl: 'skarpetki' },
+                    { en: 'trainers', pl: 'trampki' },
+                    { en: 'trousers', pl: 'spodnie' },
+                    { en: 'T-shirt', pl: 'koszulka' }
+                ]
+            },
+            {
+                id: 'adjectives',
+                name: 'Przymiotniki (Adjectives)',
+                icon: '✨',
+                color: 'from-amber-400 to-orange-500',
+                badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+                words: [
+                    { en: 'comfortable', pl: 'wygodny' },
+                    { en: 'smart', pl: 'elegancki' },
+                    { en: 'sporty', pl: 'sportowy' },
+                    { en: 'warm', pl: 'ciepły' }
+                ]
+            },
+            {
+                id: 'personality',
+                name: 'Cechy charakteru (Personality)',
+                icon: '😊',
+                color: 'from-emerald-400 to-teal-600',
+                badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+                words: [
+                    { en: 'clever', pl: 'bystry, inteligentny' },
+                    { en: 'friendly', pl: 'przyjazny, sympatyczny' },
+                    { en: 'funny', pl: 'zabawny' },
+                    { en: 'helpful', pl: 'pomocny, uczynny' },
+                    { en: 'kind', pl: 'miły, uprzejmy' },
+                    { en: 'quiet', pl: 'cichy, skromny' },
+                    { en: 'shy', pl: 'nieśmiały' },
+                    { en: 'sporty', pl: 'wysportowany' }
+                ]
+            },
+            {
+                id: 'possessions',
+                name: 'Rzeczy osobiste (Possessions)',
+                icon: '🎒',
+                color: 'from-indigo-500 to-violet-600',
+                badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+                words: [
+                    { en: 'board game', pl: 'gra planszowa' },
+                    { en: 'electric toothbrush', pl: 'elektryczna szczoteczka do zębów' },
+                    { en: 'games console', pl: 'konsola do gier' },
+                    { en: 'guitar', pl: 'gitara' },
+                    { en: 'laptop', pl: 'laptop' },
+                    { en: 'skateboard', pl: 'deskorolka' },
+                    { en: 'charger', pl: 'ładowarka' },
+                    { en: 'hairbrush', pl: 'szczotka do włosów' },
+                    { en: 'helmet', pl: 'kask' },
+                    { en: 'sketchbook', pl: 'szkicownik' },
+                    { en: 'smartwatch', pl: 'smartwatch' },
+                    { en: 'sunglasses', pl: 'okulary przeciwsłoneczne' },
+                    { en: 'tablet', pl: 'tablet' },
+                    { en: 'water bottle', pl: 'butelka na wodę' }
+                ]
+            },
+            {
+                id: 'household',
+                name: 'Przedmioty w domu',
+                icon: '🛋️',
+                color: 'from-rose-400 to-pink-600',
+                badge: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+                words: [
+                    { en: 'armchair', pl: 'fotel' },
+                    { en: 'bed', pl: 'łóżko' },
+                    { en: 'bookcase', pl: 'regał na książki' },
+                    { en: 'box', pl: 'pudełko' },
+                    { en: 'cupboard', pl: 'szafka' },
+                    { en: 'lamp', pl: 'lampa' },
+                    { en: 'mirror', pl: 'lustro' },
+                    { en: 'plant', pl: 'roślina' },
+                    { en: 'poster', pl: 'plakat' },
+                    { en: 'rug', pl: 'chodnik' },
+                    { en: 'shelf', pl: 'półka' },
+                    { en: 'sofa', pl: 'sofa' },
+                    { en: 'table', pl: 'stół' },
+                    { en: 'wardrobe', pl: 'garderoba, szafa na ubrania' }
+                ]
+            },
+            {
+                id: 'prepositions',
+                name: 'Przyimki miejsca',
+                icon: '📍',
+                color: 'from-cyan-500 to-teal-600',
+                badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
+                words: [
+                    { en: 'behind', pl: 'za' },
+                    { en: 'in', pl: 'w' },
+                    { en: 'in front of', pl: 'przed' },
+                    { en: 'next to', pl: 'obok' },
+                    { en: 'on', pl: 'na' },
+                    { en: 'under', pl: 'pod' }
+                ]
+            },
+            {
+                id: 'face_hair',
+                name: 'Twarz i włosy (Face & Hair)',
+                icon: '💇',
+                color: 'from-yellow-400 to-amber-500',
+                badge: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
+                words: [
+                    { en: 'ears', pl: 'uszy' },
+                    { en: 'eyes', pl: 'oczy' },
+                    { en: 'mouth', pl: 'usta' },
+                    { en: 'nose', pl: 'nos' },
+                    { en: 'teeth', pl: 'zęby' },
+                    { en: 'blonde', pl: 'blond' },
+                    { en: 'curly', pl: 'kręcone' },
+                    { en: 'dark', pl: 'ciemne' },
+                    { en: 'long', pl: 'długie' },
+                    { en: 'red', pl: 'rude' },
+                    { en: 'short', pl: 'krótkie' },
+                    { en: 'spiky', pl: 'sterczące' },
+                    { en: 'straight', pl: 'proste' },
+                    { en: 'wavy', pl: 'falowane' }
+                ]
+            },
+            {
+                id: 'family',
+                name: 'Rodzina (Family)',
+                icon: '👨‍👩‍👧‍👦',
+                color: 'from-purple-500 to-indigo-600',
+                badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+                words: [
+                    { en: 'aunt', pl: 'ciocia' },
+                    { en: 'brother', pl: 'brat' },
+                    { en: 'cousin', pl: 'kuzyn, kuzynka' },
+                    { en: 'father', pl: 'ojciec (dad)' },
+                    { en: 'grandfather', pl: 'dziadek (grandad)' },
+                    { en: 'grandmother', pl: 'babcia (granny)' },
+                    { en: 'mother', pl: 'matka (mum)' },
+                    { en: 'only child', pl: 'jedynak' },
+                    { en: 'parents', pl: 'rodzice' },
+                    { en: 'sister', pl: 'siostra' },
+                    { en: 'uncle', pl: 'wujek' }
+                ]
+            },
+            {
+                id: 'real_english',
+                name: 'Zwroty Real English',
+                icon: '💬',
+                color: 'from-pink-500 to-rose-600',
+                badge: 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300',
+                words: [
+                    { en: "I'm not ready!", pl: 'Nie jestem gotowy/gotowa!' },
+                    { en: 'Just a minute!', pl: 'Chwileczkę!' },
+                    { en: 'Here you are!', pl: 'Bardzo proszę.' },
+                    { en: 'Help me, please.', pl: 'Pomóż mi, proszę.' },
+                    { en: "What's happening?", pl: 'Co się dzieje?' },
+                    { en: "It's my fault.", pl: 'To moja wina.' },
+                    { en: 'What a great idea!', pl: 'Cóż za świetny pomysł!' },
+                    { en: "What's wrong?", pl: 'Co się stało?' },
+                    { en: 'No way!', pl: 'No coś ty!' },
+                    { en: 'Welcome to my party!', pl: 'Witaj na mojej imprezie!' },
+                    { en: 'Thanks for inviting me.', pl: 'Dziękuję za zaproszenie.' },
+                    { en: "It's nice to meet you.", pl: 'Miło Cię poznać.' },
+                    { en: 'OK, that sounds good.', pl: 'Dobrze, brzmi świetnie.' },
+                    { en: 'How much is it?', pl: 'Ile to kosztuje?' },
+                    { en: 'Anything else?', pl: 'Czy coś jeszcze?' },
+                    { en: 'No, thank you!', pl: 'Nie, dziękuję!' }
+                ]
+            }
+        ];
+
+        // Uzupełnij kategorię "Wszystkie (Mix)"
+        const allWordsFlat = [];
+        CATEGORIES.forEach(cat => {
+            if (cat.id !== 'mix') {
+                cat.words.forEach(w => allWordsFlat.push({ ...w, icon: cat.icon, catName: cat.name }));
+            }
+        });
+        CATEGORIES[0].words = allWordsFlat;
+
+        // ============================================================
+        // STAN APLIKACJI
+        // ============================================================
+        let state = {
+            mode: 'flashcards', // 'flashcards' | 'scramble'
+            sessionLength: 10,  // 10 lub 0 (wszystkie)
+            selectedCategory: null,
+            queue: [],
+            initialCount: 0,
+            completedCount: 0,
+            xp: 0,
+            sessionXp: 0,
+            streak: 0,
+            startTime: null,
+            isFlipped: false,
+            // Stan dla rozsypanki
+            scramble: {
+                targetWord: '',
+                chars: [],       // tablica znaków { char, isEditable, index }
+                slots: [],       // co aktualnie jest wpisane w edytowalne sloty (tileId lub null)
+                bank: []         // tablica kafelków { id, char, used }
+            }
+        };
+
+        const PRAISES = ['Super! 🌟', 'Świetna robota! 💪', 'Mistrz! 🏆', 'Tak trzymaj! 🔥', 'Ekstra! 🚀', 'Genialnie! ✨'];
+
+        // ============================================================
+        // INICJALIZACJA I MOTYW
+        // ============================================================
+        function init() {
+            // Wczytaj zapisane XP i motyw
+            const savedXp = localStorage.getItem('slowkomistrz_xp');
+            if (savedXp) state.xp = parseInt(savedXp, 10) || 0;
+            updateStatsUI();
+
+            const savedTheme = localStorage.getItem('slowkomistrz_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').textContent = '☀️';
+            }
+
+            renderCategories();
+
+            // Obsługa klawiatury dla Fiszek (Spacja obraca)
+            document.addEventListener('keydown', (e) => {
+                const studyVisible = !document.getElementById('study-screen').classList.contains('hidden');
+                if (studyVisible && state.mode === 'flashcards' && e.code === 'Space') {
+                    e.preventDefault();
+                    flipCard();
+                }
+            });
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('slowkomistrz_theme', isDark ? 'dark' : 'light');
+        }
+
+        function updateStatsUI() {
+            document.getElementById('xp-display').textContent = state.xp;
+            document.getElementById('streak-display').textContent = state.streak;
+        }
+
+        function addXp(amount) {
+            state.xp += amount;
+            state.sessionXp += amount;
+            localStorage.setItem('slowkomistrz_xp', state.xp);
+            updateStatsUI();
+            const xpEl = document.getElementById('xp-display');
+            xpEl.classList.remove('animate-pop');
+            void xpEl.offsetWidth;
+            xpEl.classList.add('animate-pop');
+        }
+
+        function showToast(text, colorClass = 'bg-teal-600 text-white') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast-anim px-5 py-2.5 rounded-full font-extrabold text-sm shadow-lg ${colorClass}`;
+            toast.textContent = text;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 1500);
+        }
+
+        function fireMiniConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 35,
+                    spread: 60,
+                    origin: { y: 0.7 },
+                    colors: ['#7C3AED', '#14B8A6', '#F59E0B', '#F43F5E']
+                });
+            }
+        }
+
+        function fireBigConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 110,
+                    spread: 85,
+                    origin: { y: 0.6 },
+                    colors: ['#7C3AED', '#14B8A6', '#F59E0B', '#F43F5E', '#38BDF8']
+                });
+            }
+        }
+
+        // ============================================================
+        // WYBÓR TRYBU, DŁUGOŚCI I KATEGORII
+        // ============================================================
+        function setMode(mode) {
+            state.mode = mode;
+            const tabFc = document.getElementById('tab-flashcards');
+            const tabSc = document.getElementById('tab-scramble');
+
+            if (mode === 'flashcards') {
+                tabFc.className = 'flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-violet-600 text-white shadow-md';
+                tabSc.className = 'flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+            } else {
+                tabSc.className = 'flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 bg-teal-500 text-white shadow-md';
+                tabFc.className = 'flex-1 py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+            }
+        }
+
+        function setSessionLength(len) {
+            state.sessionLength = len;
+            const b10 = document.getElementById('len-10');
+            const ball = document.getElementById('len-all');
+            if (len === 10) {
+                b10.className = 'px-4 py-2 rounded-xl font-bold text-sm transition bg-teal-500 text-white shadow-sm';
+                ball.className = 'px-4 py-2 rounded-xl font-bold text-sm transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+            } else {
+                ball.className = 'px-4 py-2 rounded-xl font-bold text-sm transition bg-teal-500 text-white shadow-sm';
+                b10.className = 'px-4 py-2 rounded-xl font-bold text-sm transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+            }
+        }
+
+        function renderCategories() {
+            const grid = document.getElementById('categories-grid');
+            grid.innerHTML = '';
+            CATEGORIES.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = 'group relative overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition text-left flex items-center gap-4';
+                btn.onclick = () => startSession(cat.id);
+                btn.innerHTML = `
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${cat.color} flex items-center justify-center text-2xl shadow-sm shrink-0 group-hover:scale-110 transition">
+                        ${cat.icon}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">${cat.name}</h3>
+                        <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">${cat.words.length} słówek</p>
+                    </div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        // ============================================================
+        // ZARZĄDZANIE SESJĄ
+        // ============================================================
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function startSession(catId) {
+            const cat = CATEGORIES.find(c => c.id === catId);
+            if (!cat) return;
+            state.selectedCategory = cat;
+
+            let words = cat.words.map(w => ({
+                ...w,
+                icon: w.icon || cat.icon,
+                catName: w.catName || cat.name
+            }));
+            words = shuffleArray(words);
+
+            if (state.sessionLength > 0 && words.length > state.sessionLength) {
+                words = words.slice(0, state.sessionLength);
+            }
+
+            state.queue = words;
+            state.initialCount = words.length;
+            state.completedCount = 0;
+            state.sessionXp = 0;
+            state.startTime = Date.now();
+
+            // Pokaż ekran nauki
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('study-screen').classList.remove('hidden');
+            document.getElementById('study-screen').classList.add('flex');
+
+            const badge = document.getElementById('current-category-badge');
+            badge.textContent = `${cat.icon} ${cat.name}`;
+            badge.className = `px-3.5 py-1.5 rounded-full font-bold text-xs sm:text-sm ${cat.badge}`;
+
+            updateMidTabs();
+            renderCurrentItem();
+        }
+
+        function restartSession() {
+            if (state.selectedCategory) startSession(state.selectedCategory.id);
+        }
+
+        function goHome() {
+            document.getElementById('study-screen').classList.add('hidden');
+            document.getElementById('study-screen').classList.remove('flex');
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.remove('flex');
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+
+        function switchModeMidSession(newMode) {
+            state.mode = newMode;
+            updateMidTabs();
+            renderCurrentItem();
+        }
+
+        function updateMidTabs() {
+            const mf = document.getElementById('mid-tab-flashcards');
+            const ms = document.getElementById('mid-tab-scramble');
+            const fv = document.getElementById('flashcards-view');
+            const sv = document.getElementById('scramble-view');
+
+            if (state.mode === 'flashcards') {
+                mf.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition bg-violet-600 text-white shadow-sm';
+                ms.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                fv.classList.remove('hidden');
+                sv.classList.add('hidden');
+                sv.classList.remove('flex');
+            } else {
+                ms.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition bg-teal-500 text-white shadow-sm';
+                mf.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                fv.classList.add('hidden');
+                sv.classList.remove('hidden');
+                sv.classList.add('flex');
+            }
+        }
+
+        function updateProgressUI() {
+            const current = Math.min(state.completedCount + 1, state.initialCount);
+            document.getElementById('progress-current').textContent = current;
+            document.getElementById('progress-total').textContent = state.initialCount;
+            const pct = state.initialCount > 0 ? (state.completedCount / state.initialCount) * 100 : 0;
+            document.getElementById('progress-bar').style.width = `${Math.max(4, pct)}%`;
+        }
+
+        function renderCurrentItem() {
+            if (state.queue.length === 0) {
+                showSummary();
+                return;
+            }
+            updateProgressUI();
+            const word = state.queue[0];
+
+            if (state.mode === 'flashcards') {
+                state.isFlipped = false;
+                document.getElementById('flashcard-container').classList.remove('card-flipped');
+                document.getElementById('fc-icon').textContent = word.icon || '📚';
+                document.getElementById('fc-pl').textContent = word.pl;
+                document.getElementById('fc-en').textContent = word.en;
+                document.getElementById('fc-pl-hint').textContent = word.pl;
+            } else {
+                setupScramble(word);
+            }
+        }
+
+        function showSummary() {
+            document.getElementById('study-screen').classList.add('hidden');
+            document.getElementById('study-screen').classList.remove('flex');
+            document.getElementById('summary-screen').classList.remove('hidden');
+            document.getElementById('summary-screen').classList.add('flex');
+
+            const elapsedSec = Math.floor((Date.now() - state.startTime) / 1000);
+            const mins = Math.floor(elapsedSec / 60);
+            const secs = String(elapsedSec % 60).padStart(2, '0');
+
+            document.getElementById('sum-xp').textContent = state.sessionXp;
+            document.getElementById('sum-time').textContent = `${mins}:${secs}`;
+            fireBigConfetti();
+        }
+
+        // ============================================================
+        // WYMOA AUDIO (Web Speech API)
+        // ============================================================
+        function speakCurrentWord() {
+            if (!state.queue.length) return;
+            const text = state.queue[0].en;
+            if (!('speechSynthesis' in window)) {
+                showToast('Twoja przeglądarka nie obsługuje głosu', 'bg-slate-700 text-white');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-GB';
+            utter.rate = 0.9; // nieco wolniej, wyraźniej dla ucznia
+            window.speechSynthesis.speak(utter);
+        }
+
+        // ============================================================
+        // LOGIKA POZIOMU 1: FISZKI
+        // ============================================================
+        function flipCard() {
+            state.isFlipped = !state.isFlipped;
+            document.getElementById('flashcard-container').classList.toggle('card-flipped', state.isFlipped);
+        }
+
+        function handleFlashcardAnswer(knewIt) {
+            const current = state.queue.shift();
+            if (knewIt) {
+                state.completedCount++;
+                state.streak++;
+                addXp(10);
+                fireMiniConfetti();
+                const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+                showToast(`${praise} (+10 XP)`, 'bg-teal-600 text-white');
+            } else {
+                state.streak = 0;
+                updateStatsUI();
+                state.queue.push(current); // wróci na koniec kolejki
+                showToast('Wrócimy do tego! 🔁', 'bg-amber-500 text-white');
+            }
+            renderCurrentItem();
+        }
+
+        // ============================================================
+        // LOGIKA POZIOMU 2: ROZSYPANKA LITEROWA
+        // ============================================================
+        function isEditableChar(ch) {
+            // Tylko litery alfabetu łacińskiego (spacje, myślniki, apostrofy, !, ?, ., , są uzupełniane automatycznie)
+            return /[a-zA-Z]/.test(ch);
+        }
+
+        function setupScramble(wordObj) {
+            document.getElementById('sc-icon').textContent = wordObj.icon || '📚';
+            document.getElementById('sc-pl').textContent = wordObj.pl;
+            document.getElementById('scramble-feedback').textContent = '';
+
+            const target = wordObj.en;
+            const chars = [];
+            const bank = [];
+            let editIdx = 0;
+
+            for (let i = 0; i < target.length; i++) {
+                const ch = target[i];
+                if (isEditableChar(ch)) {
+                    chars.push({ char: ch, isEditable: true, editIndex: editIdx });
+                    bank.push({ id: `t_${editIdx}`, char: ch.toUpperCase(), used: false });
+                    editIdx++;
+                } else {
+                    chars.push({ char: ch, isEditable: false, editIndex: -1 });
+                }
+            }
+
+            state.scramble = {
+                targetWord: target,
+                chars,
+                slots: new Array(editIdx).fill(null),
+                bank: shuffleArray(bank)
+            };
+
+            renderScramble();
+        }
+
+        function renderScramble() {
+            const slotsEl = document.getElementById('scramble-answer-slots');
+            const bankEl = document.getElementById('scramble-letter-bank');
+
+            // Grupujemy znaki w wyrazy oddzielone spacją, żeby nic się nie rozrywało w połowie słowa
+            slotsEl.innerHTML = '';
+            let currentWordDiv = document.createElement('div');
+            currentWordDiv.className = 'flex items-center gap-1.5 flex-wrap justify-center';
+
+            state.scramble.chars.forEach(item => {
+                if (item.char === ' ') {
+                    slotsEl.appendChild(currentWordDiv);
+                    currentWordDiv = document.createElement('div');
+                    currentWordDiv.className = 'flex items-center gap-1.5 flex-wrap justify-center';
+                    return;
+                }
+
+                if (!item.isEditable) {
+                    const punct = document.createElement('span');
+                    punct.className = 'text-xl font-extrabold text-slate-500 dark:text-slate-400 px-0.5 select-none';
+                    punct.textContent = item.char;
+                    currentWordDiv.appendChild(punct);
+                } else {
+                    const slotIdx = item.editIndex;
+                    const tileId = state.scramble.slots[slotIdx];
+                    const btn = document.createElement('button');
+
+                    if (tileId) {
+                        const tile = state.scramble.bank.find(t => t.id === tileId);
+                        btn.className = 'w-10 h-11 sm:w-11 sm:h-12 rounded-xl bg-violet-600 text-white font-extrabold text-lg shadow-md border-b-4 border-violet-800 hover:bg-violet-500 active:translate-y-0.5 transition';
+                        btn.textContent = tile ? tile.char : '';
+                        btn.onclick = () => removeTileFromSlot(slotIdx);
+                    } else {
+                        btn.className = 'w-10 h-11 sm:w-11 sm:h-12 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 text-slate-400 font-bold text-lg';
+                        btn.textContent = '';
+                    }
+                    currentWordDiv.appendChild(btn);
+                }
+            });
+            slotsEl.appendChild(currentWordDiv);
+
+            // Renderuj bank liter
+            bankEl.innerHTML = '';
+            state.scramble.bank.forEach(tile => {
+                const btn = document.createElement('button');
+                if (tile.used) {
+                    btn.className = 'w-11 h-12 rounded-xl bg-slate-200/50 dark:bg-slate-800/40 text-transparent border border-dashed border-slate-300 dark:border-slate-700 pointer-events-none';
+                    btn.textContent = tile.char;
+                } else {
+                    btn.className = 'btn-3d w-11 h-12 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-extrabold text-lg border-2 border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-600 hover:bg-teal-50 dark:hover:bg-teal-900/30 hover:border-teal-400 shadow-sm';
+                    btn.textContent = tile.char;
+                    btn.onclick = () => selectTile(tile.id);
+                }
+                bankEl.appendChild(btn);
+            });
+        }
+
+        function selectTile(tileId) {
+            const emptyIdx = state.scramble.slots.indexOf(null);
+            if (emptyIdx === -1) return;
+            const tile = state.scramble.bank.find(t => t.id === tileId);
+            if (!tile || tile.used) return;
+            tile.used = true;
+            state.scramble.slots[emptyIdx] = tileId;
+            document.getElementById('scramble-feedback').textContent = '';
+            renderScramble();
+        }
+
+        function removeTileFromSlot(slotIdx) {
+            const tileId = state.scramble.slots[slotIdx];
+            if (!tileId) return;
+            const tile = state.scramble.bank.find(t => t.id === tileId);
+            if (tile) tile.used = false;
+            state.scramble.slots[slotIdx] = null;
+            document.getElementById('scramble-feedback').textContent = '';
+            renderScramble();
+        }
+
+        function clearScrambleAnswer() {
+            state.scramble.slots.fill(null);
+            state.scramble.bank.forEach(t => t.used = false);
+            document.getElementById('scramble-feedback').textContent = '';
+            renderScramble();
+        }
+
+        function reshuffleScrambleBank() {
+            state.scramble.bank = shuffleArray(state.scramble.bank);
+            renderScramble();
+        }
+
+        function giveScrambleHint() {
+            // Znajdź pierwszy pusty lub błędny slot i wstaw tam poprawną literę
+            const targetLetters = state.scramble.chars.filter(c => c.isEditable).map(c => c.char.toUpperCase());
+            let targetIdx = -1;
+
+            for (let i = 0; i < state.scramble.slots.length; i++) {
+                const tid = state.scramble.slots[i];
+                const currentChar = tid ? state.scramble.bank.find(t => t.id === tid)?.char : null;
+                if (currentChar !== targetLetters[i]) {
+                    targetIdx = i;
+                    break;
+                }
+            }
+
+            if (targetIdx === -1) return;
+
+            // Zwolnij aktualny kafelek w tym slocie, jeśli jakiś jest
+            if (state.scramble.slots[targetIdx]) {
+                removeTileFromSlot(targetIdx);
+            }
+
+            const neededChar = targetLetters[targetIdx];
+            // Znajdź nieużywany kafelek z tą literą (lub zabierz ze złego slotu)
+            let tile = state.scramble.bank.find(t => !t.used && t.char === neededChar);
+            if (!tile) {
+                for (let j = targetIdx + 1; j < state.scramble.slots.length; j++) {
+                    const tid = state.scramble.slots[j];
+                    const tObj = state.scramble.bank.find(t => t.id === tid);
+                    if (tObj && tObj.char === neededChar) {
+                        removeTileFromSlot(j);
+                        tile = tObj;
+                        break;
+                    }
+                }
+            }
+
+            if (tile) {
+                tile.used = true;
+                state.scramble.slots[targetIdx] = tile.id;
+                renderScramble();
+                showToast('Podpowiedź dodana! 💡', 'bg-amber-500 text-white');
+            }
+        }
+
+        function checkScrambleAnswer() {
+            const slotsEl = document.getElementById('scramble-answer-slots');
+            const fbEl = document.getElementById('scramble-feedback');
+
+            if (state.scramble.slots.includes(null)) {
+                fbEl.textContent = 'Uzupełnij jeszcze puste pola! 🙂';
+                fbEl.className = 'h-6 text-sm font-bold text-center text-amber-600 dark:text-amber-400';
+                slotsEl.classList.remove('animate-shake');
+                void slotsEl.offsetWidth;
+                slotsEl.classList.add('animate-shake');
+                return;
+            }
+
+            const userStr = state.scramble.slots.map(tid => state.scramble.bank.find(t => t.id === tid)?.char || '').join('');
+            const targetStr = state.scramble.chars.filter(c => c.isEditable).map(c => c.char.toUpperCase()).join('');
+
+            if (userStr === targetStr) {
+                state.completedCount++;
+                state.streak++;
+                addXp(15);
+                fireMiniConfetti();
+                speakCurrentWord();
+                const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+                fbEl.textContent = `${praise} (+15 XP)`;
+                fbEl.className = 'h-6 text-sm font-bold text-center text-teal-600 dark:text-teal-400';
+                showToast(`${praise} (+15 XP)`, 'bg-teal-600 text-white');
+
+                state.queue.shift();
+                setTimeout(() => {
+                    renderCurrentItem();
+                }, 900);
+            } else {
+                state.streak = 0;
+                updateStatsUI();
+                fbEl.textContent = 'Prawie! Sprawdź kolejność liter lub użyj 💡 Podpowiedzi.';
+                fbEl.className = 'h-6 text-sm font-bold text-center text-rose-500 dark:text-rose-400';
+                slotsEl.classList.remove('animate-shake');
+                void slotsEl.offsetWidth;
+                slotsEl.classList.add('animate-shake');
+            }
+        }
+
+        // Start!
+        window.onload = init;
+    </script>
+</body>
+</html>
